@@ -1,0 +1,173 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "develop"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONLEAN: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  TORCH_HOME: ${{ github.workspace }}/.cache/torch
+
+jobs:
+  # ---------------------------------------------------------------- contracts
+  # Runs with zero dependencies so it can gate the repo before any package exists.
+  contracts:
+    name: Contract integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate five contracts and backlog DAG
+        run: python scripts/validate_contracts.py --verbose
+
+  # -------------------------------------------------------------------- lint
+  lint:
+    name: Format & lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "ruff>=0.13,<1.0"
+      - name: ruff format
+        run: ruff format --check .
+      - name: ruff check
+        run: ruff check --output-format=github .
+
+  # --------------------------------------------------------------- typecheck
+  typecheck:
+    name: Type check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install "torch>=2.9,<3" --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev]"
+      - run: mypy
+
+  # ------------------------------------------------------------------- tests
+  test-cpu:
+    name: Tests (CPU, py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install CPU torch + package
+        run: |
+          pip install "torch>=2.9,<3" --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev,reference]"
+      - name: Fast gate
+        run: pytest -q -m "not gpu and not slow" --cov=tensorcompact --cov-report=term
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.python }}
+          path: .coverage
+          if-no-files-found: ignore
+
+  # ------------------------------------------------------------------ import
+  install-isolation:
+    name: Install without optional extras (py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install core only
+        run: |
+          pip install "torch>=2.9,<3" --index-url https://download.pytorch.org/whl/cpu
+          pip install -e .
+      - name: Import must not require optional deps (AC-200)
+        run: python -c "import tensorcompact; print(tensorcompact.__version__)"
+      - name: Assert optional packages are absent
+        run: |
+          python - <<'PY'
+          import importlib.util, sys
+          for mod in ("transformers", "triton", "bitsandbytes"):
+              if importlib.util.find_spec(mod) is not None:
+                  sys.exit(f"unexpected optional dependency installed: {mod}")
+          print("optional extras correctly absent")
+          PY
+
+  # ---------------------------------------------------------------- security
+  security:
+    name: Security suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install "torch>=2.9,<3" --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev]"
+      - name: Adversarial loader / path / schema tests
+        run: pytest -q tests/security
+        continue-on-error: false
+      - name: Forbidden API scan
+        run: python scripts/check_forbidden_apis.py
+
+  dependency-audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install -e ".[dev]"
+          pip install "pip-audit>=2.7,<3.0"
+      - name: pip-audit
+        run: pip-audit --desc --strict
+
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Repository secret scan
+        run: bash scripts/scan_secrets.sh
+
+  # --------------------------------------------------------------------- gpu
+  # Manual-only: no GPU runner is available by default. Never let a GPU job
+  # fail the CPU pipeline, and never substitute a CPU result for a GPU AC.
+  gpu:
+    name: GPU tests (manual)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: [self-hosted, gpu]
+    continue-on-error: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev,gpu,hf]"
+      - name: GPU-gated acceptance criteria
+        run: pytest -q -m gpu

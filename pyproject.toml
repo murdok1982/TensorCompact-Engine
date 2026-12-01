@@ -1,0 +1,199 @@
+[build-system]
+requires = ["hatchling>=1.25,<2.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tensorcompact-engine"
+version = "0.1.0"
+description = "Adaptive MPO/TT tensor-network compression, quality recovery and local inference for Large Language Models"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+license = { text = "Apache-2.0" }
+authors = [{ name = "TensorCompact-Engine Contributors" }]
+keywords = [
+  "llm",
+  "compression",
+  "tensor-networks",
+  "matrix-product-operator",
+  "tensor-train",
+  "quantization",
+  "knowledge-distillation",
+  "inference",
+]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Typing :: Typed",
+]
+
+# --- Core runtime dependencies ------------------------------------------------
+# Every entry is justified in .factory/ARCHITECTURE.md §1. Anything that is only
+# needed by an optional capability MUST live in an extra, never here.
+dependencies = [
+  "torch>=2.9,<3.0",
+  "numpy>=1.26,<3.0",
+  "safetensors>=0.5.3,<1.0",
+  "pydantic>=2.9,<3.0",
+  "typer>=0.15,<1.0",
+  "pyyaml>=6.0.3,<7.0",
+  "psutil>=6.0,<8.0",
+  "rich>=13.7,<15.0",
+]
+
+[project.optional-dependencies]
+# Hugging Face integration (model / tokenizer loading, architecture adapters).
+hf = ["transformers>=4.57,<6.0"]
+# GPU code generation for the contraction engine.
+gpu = ["triton>=3.5,<4.0; platform_system == 'Linux'"]
+# Quantization backends that require compiled kernels.
+bnb = ["bitsandbytes>=0.45,<1.0; platform_system == 'Linux'"]
+# Reference-only numerical cross-checks (dense SVD / eigh with different LAPACK paths).
+reference = ["scipy>=1.14,<2.0"]
+dev = [
+  "pytest>=8.4,<10.0",
+  "pytest-cov>=6.0,<8.0",
+  "hypothesis>=6.100,<7.0",
+  "ruff>=0.13,<1.0",
+  "mypy>=1.15,<3.0",
+  "pandas-stubs>=2.2",
+  "types-psutil>=6.0",
+  "types-PyYAML>=6.0",
+  "pip-audit>=2.7,<3.0",
+  "scipy>=1.14,<2.0",
+]
+docs = ["mkdocs-material>=9.5,<10.0", "mkdocstrings[python]>=0.26,<1.0"]
+# Convenience aggregate used by CI only; never by downstream users.
+all = ["tensorcompact-engine[hf,gpu,bnb,reference,dev,docs]"]
+
+[project.scripts]
+# Declared contract-first. The command becomes runnable when TASK-P6-001 lands
+# (see .factory/TASKS.md); until then it fails with a clear ImportError message.
+tensorcompact = "tensorcompact.cli:app"
+
+[project.urls]
+Documentation = "https://github.com/tensorcompact/tensorcompact-engine#readme"
+Issues = "https://github.com/tensorcompact/tensorcompact-engine/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tensorcompact"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/tensorcompact", "tests", "docs", "examples", "README.md", "LICENSE", "CHANGELOG.md"]
+
+# --- Ruff: formatter + linter -------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "scripts"]
+# Contracts and docs are prose: `ruff format` would rewrite fenced code blocks
+# inside SPEC.md/ARCHITECTURE.md and silently alter approved text. Never do that.
+extend-exclude = [
+  "benchmarks/datasets",
+  "benchmarks/reports",
+  ".factory",
+  "*.md",
+]
+
+[tool.ruff.lint]
+select = [
+  "E",    # pycodestyle errors
+  "W",    # pycodestyle warnings
+  "F",    # pyflakes
+  "I",    # import sorting
+  "N",    # pep8-naming
+  "UP",   # pyupgrade
+  "B",    # flake8-bugbear
+  "C4",   # flake8-comprehensions
+  "SIM",  # flake8-simplify
+  "PT",   # flake8-pytest-style
+  "RUF",  # ruff-specific
+  "S",    # flake8-bandit (security linting, mandatory)
+  "T20",  # flake8-print (logging discipline)
+  "D",    # pydocstyle (public API documentation is part of the Definition of Done)
+]
+ignore = [
+  "D203",   # conflicts with D211
+  "D213",   # conflicts with D212
+  "N803",   # math/ML convention: W, H, L, A are legitimate matrix names
+  "N806",   # local matrix variables follow the same convention
+  "N812",   # `import torch.nn.functional as F` is idiomatic
+  "S311",   # torch.rand is not a cryptographic context
+  "S603",   # subprocess calls are audited individually in SECURITY_AUDIT.md
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "S101", "S105", "S106"]  # assert and dummy secrets are expected
+"scripts/**" = ["D", "T201"]                # developer tooling prints to stdout
+"examples/**" = ["D", "T201"]
+"docs/**" = ["D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"pickle".msg = "Arbitrary pickle deserialization is forbidden (SPEC.md §17.4). Use safetensors + JSON manifests."
+"_pickle".msg = "Arbitrary pickle deserialization is forbidden (SPEC.md §17.4)."
+"dill".msg = "Arbitrary deserialization is forbidden (SPEC.md §17.4)."
+"marshal".msg = "Arbitrary deserialization is forbidden (SPEC.md §17.4)."
+"subprocess".msg = "Shell execution must be reviewed; prefer pathlib/os APIs (SECURITY_AUDIT.md §2.1)."
+
+[tool.ruff.lint.isort]
+known-first-party = ["tensorcompact"]
+
+# --- MyPy ---------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.11"
+files = ["src/tensorcompact", "tests", "scripts"]
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+strict_equality = true
+show_error_codes = true
+enable_error_code = ["redundant-expr", "truthy-bool", "ignore-without-code"]
+# Scientific code deals with very large tensors and untyped third-party stubs.
+disallow_any_generics = false
+
+[[tool.mypy.overrides]]
+module = ["tests.*", "scripts.*", "examples.*"]
+disallow_untyped_defs = false
+check_untyped_defs = false
+
+[[tool.mypy.overrides]]
+module = ["triton.*", "bitsandbytes.*", "transformers.*", "scipy.*"]
+ignore_missing_imports = true
+
+# --- Pytest -------------------------------------------------------------------
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+pythonpath = ["src"]
+markers = [
+  "unit: fast, hermetic unit tests",
+  "numerical: numerical-invariant tests against independent references",
+  "integration: multi-module end-to-end tests on fixtures",
+  "performance: timing/memory benchmarks (not part of the fast gate)",
+  "security: adversarial loader / path / schema tests",
+  "gpu: requires a CUDA device; skipped automatically when unavailable",
+  "slow: exceeds the 60 s fast-gate budget",
+]
+filterwarnings = ["error::UserWarning:tensorcompact.*"]
+
+[tool.coverage.run]
+source = ["src/tensorcompact"]
+branch = true
+omit = ["src/tensorcompact/cli.py"]
+
+[tool.coverage.report]
+exclude_lines = ["pragma: no cover", "raise NotImplementedError", "if TYPE_CHECKING:"]
+fail_under = 0  # raised per-phase in TASKS.md; a global 0 hides nothing but blocks nothing
