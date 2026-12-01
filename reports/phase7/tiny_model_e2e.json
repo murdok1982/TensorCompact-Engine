@@ -1,0 +1,11 @@
+{
+  "params_before": 21760,
+  "params_after": 5440,
+  "param_reduction": 0.75,
+  "artifact_bytes": 17864,
+  "mpo_layers": 14,
+  "perplexity_before": 64.22933827127466,
+  "perplexity_after": 63.837114794905574,
+  "delta_ppl_pct": -0.6106609330342375,
+  "torch": "2.15.0+cpu"
+}

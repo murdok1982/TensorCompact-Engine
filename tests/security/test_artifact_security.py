@@ -1,0 +1,149 @@
+"""Serialization, integrity, path safety and format refusal (AC-110..AC-117)."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+from tensorcompact.core.errors import (
+    IntegrityError,
+    ManifestSchemaError,
+    UnsafePathError,
+    UnsupportedFormatError,
+)
+from tensorcompact.core.io import resolve_within
+from tensorcompact.serialization.loader import (
+    _read_manifest,
+    load_compressed_model,
+    verify_model_integrity,
+)
+
+
+@pytest.mark.integration
+def test_roundtrip_is_bit_identical(compressed_artifact) -> None:  # type: ignore[no-untyped-def]
+    artifact, _ = compressed_artifact
+    first = load_compressed_model(artifact)
+    second = load_compressed_model(artifact)
+    for name in first.layer_names():
+        a, b = first.materialise(name), second.materialise(name)
+        for pa, pb in zip(a.parameters(), b.parameters(), strict=True):
+            assert torch_equal(pa, pb)
+
+
+def torch_equal(a, b) -> bool:  # type: ignore[no-untyped-def]
+    import torch
+
+    return bool(torch.equal(a.detach(), b.detach()))
+
+
+@pytest.mark.security
+def test_verify_detects_tampered_tensor(compressed_artifact) -> None:  # type: ignore[no-untyped-def]
+    artifact, _ = compressed_artifact
+    tampered = artifact.parent / "tampered"
+    shutil.copytree(artifact, tampered)
+    path = tampered / "tensors.safetensors"
+    data = bytearray(path.read_bytes())
+    data[-1] ^= 0xFF
+    path.write_bytes(bytes(data))
+
+    with pytest.raises(IntegrityError) as excinfo:
+        load_compressed_model(tampered)
+    assert "sha256" in str(excinfo.value).lower() or "integrity" in str(excinfo.value).lower()
+
+
+@pytest.mark.security
+def test_missing_key_rejected(compressed_artifact) -> None:  # type: ignore[no-untyped-def]
+    artifact, _ = compressed_artifact
+    manifest_path = artifact / "manifest.json"
+    data = json.loads(manifest_path.read_text())
+    del data["model_architecture"]
+    manifest_path.write_text(json.dumps(data))
+    with pytest.raises(ManifestSchemaError):
+        load_compressed_model(artifact, verify=False)
+
+
+@pytest.mark.security
+def test_unexpected_key_rejected(compressed_artifact) -> None:  # type: ignore[no-untyped-def]
+    artifact, _ = compressed_artifact
+    manifest_path = artifact / "manifest.json"
+    data = json.loads(manifest_path.read_text())
+    data["surprise"] = True
+    manifest_path.write_text(json.dumps(data))
+    with pytest.raises(ManifestSchemaError):
+        load_compressed_model(artifact, verify=False)
+
+
+@pytest.mark.security
+def test_traversal_rejected(tmp_path: Path) -> None:
+    with pytest.raises(UnsafePathError):
+        resolve_within(tmp_path, "../outside.safetensors")
+    with pytest.raises(UnsafePathError):
+        resolve_within(tmp_path, "/etc/passwd")
+    with pytest.raises(UnsafePathError):
+        resolve_within(tmp_path, "a\x00b")
+
+
+@pytest.mark.security
+def test_symlink_escape_rejected(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    root.mkdir()
+    outside = tmp_path / "secret.txt"
+    outside.write_text("secret")
+    link = root / "link.txt"
+    link.symlink_to(outside)
+    with pytest.raises(UnsafePathError):
+        resolve_within(root, "link.txt")
+
+
+@pytest.mark.security
+def test_pickle_artifact_refused(tmp_path: Path) -> None:
+    artifact = tmp_path / "legacy"
+    artifact.mkdir()
+    (artifact / "pytorch_model.bin").write_bytes(b"not really pickle")
+    with pytest.raises(UnsupportedFormatError) as excinfo:
+        load_compressed_model(artifact)
+    assert "pickle" in str(excinfo.value).lower()
+
+
+@pytest.mark.security
+def test_executable_entry_refused(compressed_artifact) -> None:  # type: ignore[no-untyped-def]
+    artifact, _ = compressed_artifact
+    (artifact / "evil.so").write_bytes(b"\x7fELF")
+    with pytest.raises(UnsupportedFormatError):
+        load_compressed_model(artifact)
+
+
+@pytest.mark.security
+def test_verify_model_integrity_reports(compressed_artifact) -> None:  # type: ignore[no-untyped-def]
+    artifact, _ = compressed_artifact
+    report = verify_model_integrity(artifact)
+    assert report.verified
+    assert report.files_checked == 1
+    assert report.total_bytes > 0
+
+
+@pytest.mark.unit
+def test_manifest_requires_valid_sha(compressed_artifact) -> None:  # type: ignore[no-untyped-def]
+    artifact, _ = compressed_artifact
+    manifest_path = artifact / "manifest.json"
+    data = json.loads(manifest_path.read_text())
+    data["tensor_files"]["tensors.safetensors"]["sha256"] = "zz"
+    manifest_path.write_text(json.dumps(data))
+    with pytest.raises(ManifestSchemaError):
+        _read_manifest(artifact)
+
+
+@pytest.mark.unit
+def test_unknown_format_version_refused(compressed_artifact) -> None:  # type: ignore[no-untyped-def]
+    artifact, _ = compressed_artifact
+    manifest_path = artifact / "manifest.json"
+    data = json.loads(manifest_path.read_text())
+    data["format_version"] = "9.9"
+    manifest_path.write_text(json.dumps(data))
+    from tensorcompact.core.errors import FormatVersionError
+
+    with pytest.raises((FormatVersionError, ManifestSchemaError)):
+        _read_manifest(artifact)

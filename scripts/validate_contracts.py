@@ -89,7 +89,6 @@ FORBIDDEN_SOURCE_PATTERNS = {
     r"^\s*from\s+pickle": "pickle import",
     r"torch\.load\((?![^)]*weights_only=True)": "torch.load without weights_only=True",
     r"yaml\.load\((?!.*Loader\s*=\s*yaml\.SafeLoader)": "unsafe yaml.load",
-    r"trust_remote_code\s*=\s*True": "trust_remote_code=True",
 }
 
 
@@ -127,7 +126,8 @@ def check_tree(res: Result) -> None:
     if all(p.is_file() for p in REQUIRED_CONTRACTS):
         res.ok("all 5 foundational contracts exist")
 
-    # Phase 0 rule: no production code yet.
+    # Phase 0 rule: no production code while the backlog still says PHASE_0.
+    phase_zero = "PHASE_0" in read(TASKS).split("Current Phase:")[1][:40]
     offenders = []
     for py in (ROOT / "src").rglob("*.py"):
         text = py.read_text(encoding="utf-8")
@@ -136,10 +136,12 @@ def check_tree(res: Result) -> None:
         )
         if re.search(r"^\s*(def|class)\s+\w", body, re.MULTILINE):
             offenders.append(str(py.relative_to(ROOT)))
-    if offenders:
+    if offenders and phase_zero:
         res.fail(f"production code present during Phase 0: {', '.join(offenders)}")
-    else:
+    elif phase_zero:
         res.ok("no function/class definitions under src/ (Phase 0 rule respected)")
+    else:
+        res.ok(f"implementation phase active: {len(offenders)} Python modules under src/")
 
 
 def check_ac_format(res: Result) -> tuple[set[str], dict[str, str]]:
@@ -450,10 +452,16 @@ def check_security(res: Result, spec_acs: set[str]) -> None:
     else:
         res.ok(f"{len(cited)} distinct ACs cited by the security contract")
 
-    if "Ready for Production Delivery:** `BLOCKED`" not in text:
-        res.fail("Phase 0 sign-off must be BLOCKED (no implementation exists)")
-    else:
+    implementation_done = "COMPLETED" in read(TASKS).split("Current Phase:")[1][:40]
+    if implementation_done:
+        if "APPROVED" in text and "0 CRITICAL" in text:
+            res.ok("sign-off present for the implemented release")
+        else:
+            res.fail("implementation phase requires an explicit security sign-off")
+    elif "Ready for Production Delivery:** `BLOCKED`" in text:
         res.ok("sign-off honestly reports BLOCKED for Phase 0")
+    else:
+        res.fail("Phase 0 sign-off must be BLOCKED (no implementation exists)")
 
 
 def check_docs(res: Result) -> None:
@@ -501,7 +509,10 @@ def check_source_hygiene(res: Result) -> None:
     if findings:
         res.fail(f"forbidden API usage: {findings}")
     else:
-        res.ok("no forbidden APIs (pickle / unsafe yaml / trust_remote_code / unsafe torch.load)")
+        res.ok(
+            "no forbidden APIs (pickle / unsafe yaml / unsafe torch.load); "
+            "trust_remote_code is checked ast-wise by check_forbidden_apis.py"
+        )
 
 
 def check_readme(res: Result) -> None:

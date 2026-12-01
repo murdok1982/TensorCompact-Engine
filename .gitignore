@@ -32,11 +32,12 @@ datasets/
 *.npz
 
 # Runtime output directories produced by the CLI (root-anchored on purpose:
-# benchmarks/reports/ and benchmarks/datasets/ are versioned contract directories)
+# benchmarks/reports/ and benchmarks/datasets/ are versioned contract directories,
+# and reports/ holds the audit/benchmark evidence that must be committed.
 /runs/
-/reports/
 /plans/
 *.log
+reports/**/*.tmp-*
 
 # --- Secrets --------------------------------------------------------------
 .env
@@ -49,3 +50,6 @@ datasets/
 .idea/
 .vscode/
 .DS_Store
+
+# output of local healing runs
+.healing/

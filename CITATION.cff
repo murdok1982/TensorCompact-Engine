@@ -1,0 +1,41 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "TensorCompact-Engine: adaptive MPO tensor-network compression for LLMs"
+version: 0.1.0
+date-released: 2026-12-01
+url: "https://github.com/murdok1982/TensorCompact-Engine"
+license: Apache-2.0
+type: software
+abstract: >-
+  A local-first framework that compresses decoder-only language models by replacing
+  weight matrices with Matrix Product Operators (tensor networks), measures per-layer
+  sensitivity to choose ranks, recovers quality with knowledge distillation, and runs
+  inference without ever materialising the dense weights.
+keywords:
+  - tensor networks
+  - matrix product operator
+  - tensor train
+  - model compression
+  - quantization
+  - knowledge distillation
+  - local inference
+authors:
+  - name: "TensorCompact-Engine contributors"
+references:
+  - type: article
+    title: "Tensor-Train Decomposition"
+    authors: ["Ivan V. Oseledets"]
+    journal: "SIAM Journal on Scientific Computing"
+    volume: 33
+    issue: 5
+    year: 2011
+  - type: article
+    title: "CompactifAI: Extreme Compression of Large Language Models using Quantum-Inspired Tensor Networks"
+    authors: ["Andrei Tomut", "Saeed S. Jahromi", "Roman Orus", "et al."]
+    year: 2024
+    url: "https://arxiv.org/abs/2401.14109"
+  - type: article
+    title: "ASVD: Activation-aware Singular Value Decomposition for Compressing Large Language Models"
+    authors: ["Zhihang Yuan", "et al."]
+    year: 2024
+    url: "https://arxiv.org/abs/2312.05821"

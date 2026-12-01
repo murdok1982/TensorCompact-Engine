@@ -1,0 +1,62 @@
+[
+  {
+    "shape": [
+      512,
+      512
+    ],
+    "order": 2,
+    "rank_cap": 16,
+    "dense_params": 262144,
+    "mpo_params": 16384,
+    "param_reduction": 0.9375,
+    "dense_ms": 0.46079900039330823,
+    "mpo_ms": 0.26177299969276646,
+    "speed_ratio": 0.5680849990328407,
+    "rel_error": 0.9421377783837739
+  },
+  {
+    "shape": [
+      1024,
+      1024
+    ],
+    "order": 2,
+    "rank_cap": 16,
+    "dense_params": 1048576,
+    "mpo_params": 32768,
+    "param_reduction": 0.96875,
+    "dense_ms": 2.127628999915032,
+    "mpo_ms": 0.3720799995790003,
+    "speed_ratio": 0.17488011283633542,
+    "rel_error": 0.9703170996636837
+  },
+  {
+    "shape": [
+      1024,
+      4096
+    ],
+    "order": 2,
+    "rank_cap": 32,
+    "dense_params": 4194304,
+    "mpo_params": 131072,
+    "param_reduction": 0.96875,
+    "dense_ms": 10.094318000483327,
+    "mpo_ms": 1.4312980001705,
+    "speed_ratio": 0.14179244205522037,
+    "rel_error": 0.9703585386822067
+  },
+  {
+    "shape": [
+      4096,
+      4096
+    ],
+    "order": 2,
+    "rank_cap": 32,
+    "dense_params": 16777216,
+    "mpo_params": 262144,
+    "param_reduction": 0.984375,
+    "dense_ms": 45.342847000028996,
+    "mpo_ms": 2.660166999703506,
+    "speed_ratio": 0.0586678423545351,
+    "rel_error": 0.9849038274150103
+  }
+]

@@ -141,7 +141,7 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
     - *Verification Test:* `tests/numerical/test_tt_svd.py::test_energy_policy_is_satisfied`
   - [ ] **AC-034:** **Given** `policy="fixed", max_rank=chi`, **when** the decomposition returns, **then** every internal `r_k ≤ chi` and `r_0 == r_d == 1`.
     - *Verification Test:* `tests/numerical/test_tt_svd.py::test_fixed_rank_respected`
-  - [ ] **AC-035:** **Given** pathological inputs (all-zero matrix, rank-1 matrix, matrix containing `NaN`/`Inf`), **when** decomposed, **then** zeros produce finite all-zero cores, rank-1 produces all bond ranks 1, and non-finite input raises `NumericalError` naming the mode index.
+  - [ ] **AC-035:** **Given** pathological inputs (all-zero matrix, separable/Kronecker tensor, matrix containing `NaN`/`Inf`), **when** decomposed, **then** zeros produce finite all-zero cores, a **separable** tensor produces all bond ranks 1, and non-finite input raises `NumericalError` naming the mode index. (A rank-1 *matrix* is **not** TT-rank-1 for `d ≥ 2` — see `ADR-009`.)
     - *Verification Test:* `tests/numerical/test_tt_svd.py::test_degenerate_inputs`
   - [ ] **AC-036:** **Given** the three canonical policies, **when** each is applied to the same matrix, **then** all reconstruct within tolerance and a structural assertion shows singular values are absorbed into the expected core set.
     - *Verification Test:* `tests/numerical/test_tt_svd.py::test_canonical_forms`
@@ -808,6 +808,7 @@ provenance:
 | `resume` | `--run-id ID`, `--workdir DIR` | 0, 2, 3 |
 | `verify` | `--model PATH`, `--json` | 0, 2, 3 |
 | `serve` | `--model PATH`, `--host 127.0.0.1`, `--port`, `--token` | 0, 2, 3, 5 |
+| `version` | `--json` | 0 |
 
 Global options on every command: `--config`, `--seed`, `--offline/--online`, `--log-level`, `--log-format {text,json}`, `--workdir`, `--debug`, `--non-interactive`.
 
