@@ -58,3 +58,57 @@ def _measure() -> dict[str, Any]:
     return json.loads(completed.stdout)
 
 
+@pytest.mark.performance
+def test_predicted_peak_rss_within_tolerance() -> None:
+    """Predicted vs measured peak RSS for a recorded decompose run."""
+    payload = _measure()
+    sample = payload["measurement"]
+    params = MATRIX * MATRIX
+    estimate = estimate_resources(
+        total_params=params,
+        eligible_params=params,
+        largest_layer_params=params,
+        dtype="float32",
+        max_rank=MAX_RANK,
+        block_tokens=1,
+    )
+    predicted = estimate.peak_bytes
+    measured = int(sample["delta_bytes"])
+    error = relative_error(predicted, measured)
+    passed = measured > 0 and error <= TOLERANCE
+
+    report: dict[str, Any] = {
+        "acceptance_criterion": "AC-018",
+        "generated_at": datetime.now(UTC).isoformat(),
+        "environment": payload["environment"],
+        "run": {
+            "kind": "single_layer_tt_svd",
+            "matrix_shape": [MATRIX, MATRIX],
+            "dtype": "float32",
+            "order": ORDER,
+            "max_rank": MAX_RANK,
+            "params": params,
+            "shape": payload["shape"],
+            **payload["decomposition"],
+        },
+        "prediction": estimate.to_json(),
+        "measurement": {
+            "baseline_strategy": "fresh_process",
+            "sample": sample,
+        },
+        "comparison": {
+            "predicted_peak_rss_bytes": predicted,
+            "measured_peak_rss_bytes": measured,
+            "relative_error": error,
+            "tolerance": TOLERANCE,
+        },
+        "passed": passed,
+    }
+    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write_json(REPORT_PATH, report)
+
+    assert measured > 0, "RSS sampler observed no memory growth"
+    assert error <= TOLERANCE, (
+        f"predicted={predicted} B vs measured={measured} B → relative error "
+        f"{error:.1%} exceeds the {TOLERANCE:.0%} tolerance"
+    )
