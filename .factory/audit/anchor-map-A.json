@@ -1,0 +1,66 @@
+{
+  "AC-001": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "Asserts model_dump equality after round-trip and dump_config(again) == first (byte-identical second serialisation).",
+    "test": "tests/unit/test_config.py::test_yaml_roundtrip_is_byte_stable"
+  },
+  "AC-002": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "asserts /experimental_magic pointer",
+    "test": "tests/unit/test_config.py::test_unknown_key_rejected"
+  },
+  "AC-003": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "Verifies every defined error class is a TensorCompactError with an E-code, non-empty hint, int exit_code and to_dict payload. It does not sweep each public entry point for a bare Exception/RuntimeError escape.",
+    "test": "tests/unit/test_config.py::test_error_taxonomy_has_codes_and_exit_codes"
+  },
+  "AC-004": {
+    "reason": "No test calls to_json() on an SDK result object and asserts the three required invariants (no tensors, no NaN/Inf, validates against the declared schema). The existing to_json tests (test_benchmarks.py, test_runtime.py, test_hardware_and_profiling.py) only check key subsets.",
+    "unmapped": true
+  },
+  "AC-010": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "CUDA-absent branch was executed on this host (torch.cuda.is_available() == False), so devices == [] and reason == 'cuda_unavailable' were asserted, not skipped.",
+    "test": "tests/integration/test_hardware_and_profiling.py::test_cpu_only_host_reports_reason"
+  },
+  "AC-011": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "volatile memory/disk fields excluded",
+    "test": "tests/integration/test_hardware_and_profiling.py::test_profile_is_stable_and_schema_valid"
+  },
+  "AC-012": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "simulated import failure",
+    "test": "tests/integration/test_hardware_and_profiling.py::test_triton_import_failure_reports_exception_class"
+  },
+  "AC-013": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "Asserts InsufficientResourcesError with context['binding_resource'] in {ram,disk} and deficit_bytes > 0. The clause 'no decomposition starts' is a consequence of the preflight raising in a standalone invocation, not a separate spy assertion.",
+    "test": "tests/integration/test_hardware_and_profiling.py::test_preflight_refuses_insufficient_memory"
+  },
+  "AC-014": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "jsonschema against schemas/hardware_profile.schema.json",
+    "test": "tests/integration/test_hardware_and_profiling.py::test_profile_is_stable_and_schema_valid"
+  },
+  "AC-015": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "",
+    "test": "tests/unit/test_memory_estimator_contract.py::test_core_storage_estimate_within_one_percent"
+  },
+  "AC-016": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "",
+    "test": "tests/unit/test_memory_estimator_contract.py::test_temp_workspace_formula_and_confidence_are_reported"
+  }
+}
