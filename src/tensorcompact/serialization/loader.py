@@ -402,6 +402,8 @@ def _check_quantization(manifest: Manifest, tensors: dict[str, torch.Tensor]) ->
         groups = int(scales.numel())
         expected_groups = layer.out_features * (-(-layer.in_features // record.group_size))
         expected_dtype = storage_dtypes[record.scheme]
+        if not torch.isfinite(scales).all() or not torch.isfinite(zeros).all():
+            problems.append({"layer": name, "problem": "scales/zero-points contain NaN or Inf"})
         if record.bits not in SUPPORTED_BITS:
             problems.append({"layer": name, "problem": f"unsupported bits {record.bits}"})
         if q.dim() != 2:
