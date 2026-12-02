@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from tensorcompact.core.errors import ConfigValidationError
 from tensorcompact.core.types import Backend, Canonical, Objective, RankPolicy
