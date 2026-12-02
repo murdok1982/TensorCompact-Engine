@@ -19,13 +19,18 @@ class Comparison:
     def to_table(self) -> str:
         if not self.rows:
             return "no runs to compare"
-        header = f"{'run':<28} {'ppl':>10} {'params':>12} {'bytes':>12}"
+        header = f"{'run':<28} {'ppl':>10} {'delta':>10} {'params':>12} {'bytes':>12}"
         lines = [header, "-" * len(header)]
         for row in self.rows:
+            delta = row.get("delta")
+            delta_text = "n/a" if delta is None else f"{delta:+.4f}"
             lines.append(
                 f"{row['run_id']:<28} {row.get('perplexity', float('nan')):>10.4f} "
-                f"{row.get('params', 0):>12,} {row.get('bytes', 0):>12,}"
+                f"{delta_text:>10} {row.get('params', 0):>12,} {row.get('bytes', 0):>12,}"
             )
+        if not self.comparable:
+            lines.append("")
+            lines.extend(self.warnings or ["runs are not directly comparable"])
         return "\n".join(lines)
 
     def to_json(self) -> dict[str, Any]:
@@ -94,4 +99,13 @@ def compare(
         )
     if not comparable and not allow_cross_hardware:
         rows = []
+    if rows:
+        baseline = rows[0].get(metric)
+        for row in rows:
+            value = row.get(metric)
+            row["delta"] = (
+                value - baseline
+                if isinstance(value, (int, float)) and isinstance(baseline, (int, float))
+                else None
+            )
     return Comparison(rows=rows, comparable=comparable, warnings=warnings)
