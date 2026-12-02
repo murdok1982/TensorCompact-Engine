@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TypeGuard
@@ -33,6 +34,16 @@ from tensorcompact.serialization.manifest import (
 TENSOR_FILE = "tensors.safetensors"
 MANIFEST_FILE = "manifest.json"
 CONFIG_FILE = "config.json"
+METADATA_FILES = (
+    "generation_config.json",
+    "tokenizer_config.json",
+    "tokenizer.json",
+    "special_tokens_map.json",
+    "vocab.json",
+    "merges.txt",
+    "added_tokens.json",
+    "chat_template.jinja",
+)
 
 
 def _is_mpo(module: torch.nn.Module) -> TypeGuard[MPOLinear]:
@@ -188,6 +199,7 @@ def save_compressed_model(
     config: dict[str, Any] | None = None,
     model_architecture: str = "synthetic",
     seed: int = 0,
+    source_dir: Path | None = None,
 ) -> Manifest:
     """Write ``out/{tensors.safetensors, manifest.json, config.json}`` atomically."""
     if manifest is None:
@@ -209,6 +221,11 @@ def save_compressed_model(
         atomic_write_json(staging / MANIFEST_FILE, manifest.model_dump(mode="json"))
         if config:
             (staging / CONFIG_FILE).write_text(json.dumps(config, indent=2, sort_keys=True))
+        if source_dir is not None:
+            for filename in METADATA_FILES:
+                candidate = source_dir / filename
+                if candidate.is_file():
+                    shutil.copyfile(candidate, staging / filename)
     return manifest
 
 
