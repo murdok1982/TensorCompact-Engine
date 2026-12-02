@@ -55,6 +55,10 @@ GPU-gated and stay `[B] BLOCKED`).
   `MAX_LAYER_ELEMENTS` cap is enforced before module construction.
 - `VULN-005..008/010/012/013`: bias presence, finite scales, backend availability, layer names,
   JSON depth and symmetric-quantization input now fail closed.
+- `VULN-016/017`: padding metadata is range/profiled and `serve` enforces JSON content type,
+  loopback `Origin`/`Host`, prompt and concurrency limits, socket timeouts and authenticated health.
+- Independent re-audit signed off **`APPROVED FOR RESEARCH USE`** (0 CRITICAL / 0 HIGH) at code
+  `1f24b06`; `VULN-008` was reopened once for `dir(class)` vs `dir(instance)` and fixed.
 
 **Fixed**
 - Project URLs point at the real repository.
