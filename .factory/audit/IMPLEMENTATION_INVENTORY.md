@@ -2,7 +2,7 @@
 
 - **Commit:** `bfc0497` + Phase-0 working-tree repairs
 - **Source size:** 86 modules (102 Python files including `__init__`), 10 811 LOC under `src/`
-- **Tests:** 28 files, 247 tests (unit 51 · numerical 72 · integration 90 · security 32 · performance 2)
+- **Tests:** 28 files, 250 tests (unit 51 · numerical 72 · integration 90 · security 35 · performance 2)
 - **Docs:** 21 Markdown files, 9 ADRs
 - **New contracts:** `ACCEPTANCE_MATRIX.md`, `PERFORMANCE_TARGETS.md`, `RESEARCH_BACKLOG.md`,
   `RELEASE_READINESS.md`, `audit/`
