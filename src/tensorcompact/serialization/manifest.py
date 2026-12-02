@@ -148,6 +148,21 @@ class Manifest(_Model):
     def quantized(self) -> bool:
         return bool(self.quantization)
 
+    @model_validator(mode="after")
+    def _valid_layer_names(self) -> Manifest:
+        """Reject layer keys that cannot be safely walked as module paths.
+
+        Names are split on ``.`` and passed to ``getattr``/``add_module`` by the
+        CLI and the runtime. Restricting them to dotted Python identifiers (and
+        forbidding dunder components) closes the fail-open path in VULN-008.
+        """
+        for name in (*self.layers, *(self.quantization or {})):
+            if not LAYER_NAME.fullmatch(name):
+                raise ValueError(f"layer name is not a dotted identifier: {name!r}")
+            if any(part.startswith("__") for part in name.split(".")):
+                raise ValueError(f"layer name contains a dunder component: {name!r}")
+        return self
+
 
 def json_schema() -> dict[str, Any]:
     return Manifest.model_json_schema()
