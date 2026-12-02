@@ -171,3 +171,11 @@ zero-points). The loader cross-checks every parameter against the stored tensors
 
 Current gate: **217 tests passing**; `ruff format --check`, `ruff check`, strict `mypy` (131 files),
 32/32 contract checks and the forbidden-API scan all clean. Backlog: **82/84 verified, 2 GPU-blocked**.
+
+8. **AC anchor traceability** — 116 of the 144 `*Verification Test:*` anchors still name the original
+   per-behaviour filenames (`tests/unit/hardware/test_detector.py`, …) from the Phase-0 plan, while the
+   implementation consolidated coverage into 23 test modules. The behaviours pass, but the anchors must
+   be re-pointed to the real module/symbol before an AC can be honestly marked `[x]` in `SPEC.md`
+   (for example `AC-032` is covered by `tests/numerical/test_tt_svd.py::test_error_accounting_identity`).
+   `scripts/validate_contracts.py` accepts the planned path shape, so this drift is not caught
+   automatically yet.
