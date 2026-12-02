@@ -603,7 +603,9 @@ under-reports RSS by ~25%.
 5. **Quantization is a reference path.** int8/int4/NF4 are correct and validated but dequantize before
    the matmul — they do **not** save memory at runtime. Real kernels are a road map item.
 6. **`serve` is a convenience server**, not a production inference API: one endpoint, loopback by
-   default, no batching scheduler.
+   default, no batching scheduler, no TLS. It performs real greedy generation but requires the local
+   `--base-model` the artifact was compressed from (compressed artifacts do not contain embeddings,
+   norms or the output head).
 7. **Parenthetical documentation gap.** Module and function docstrings are complete at module level;
    per-symbol docstrings are partially missing (tracked in `pyproject.toml`).
 8. **Not validated against published results.** We did not reproduce CompactifAI's numbers and do not
