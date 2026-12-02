@@ -1083,7 +1083,7 @@
 - **Acceptance:** `python scripts/build_acceptance_matrix.py --check` exits 0
 - **Verification:** `python scripts/build_acceptance_matrix.py --check`
 - **Retries:** `0/3`
-- **Evidence:** 2026-12-02 matrix: 138 VERIFIED, 0 ANCHOR-GAP, 4 UNANNOTATED (AC-106/125/147/202), 2 GPU-blocked. 108 anchors applied from audited maps A-I; 285 tests green.
+- **Evidence:** 2026-12-02 matrix: 141 VERIFIED, 0 ANCHOR-GAP, 1 UNANNOTATED (AC-202), 2 GPU-blocked. 111 anchors applied from audited maps A-K; 289 tests green.
 
 - [x] **TASK-P8-009:** Independent security re-audit of the Phase-0 remediations
 - **Owner:** `@redteam-auditor` → `@architect`

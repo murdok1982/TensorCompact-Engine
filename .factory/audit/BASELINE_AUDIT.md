@@ -13,7 +13,7 @@
 
 | Command | Exit | Result |
 | :--- | ---: | :--- |
-| `pytest -q` | `0` | **285 passed** (unit 67 · numerical 74 · integration 101 · security 39 · performance 4) |
+| `pytest -q` | `0` | **289 passed** (unit 67 · numerical 74 · integration 105 · security 39 · performance 4) |
 | `ruff format --check .` | `0` | all files formatted |
 | `ruff check .` | `0` | All checks passed |
 | `mypy` (strict) | `0` | no issues in 134 checked files |
@@ -47,7 +47,7 @@
 | BA-04 | Manifest `in_features`/`out_features` trusted → 14.4 GB decompression bomb | HIGH (security) | **FIXED** — geometry binding + `MAX_LAYER_ELEMENTS` |
 | BA-05 | `has_bias`, non-finite scales, backend fallback, layer names not cross-checked | MEDIUM (fail-open) | **FIXED** — 6 regression tests |
 | BA-06 | Project URLs pointed at a non-existent GitHub organization | LOW (metadata) | **FIXED** |
-| BA-07 | 116/144 AC anchors named planned test files that do not exist | HIGH (traceability) | **MITIGATED** — 138/144 anchored and executed; 4 unannotated, 2 GPU-blocked |
+| BA-07 | 116/144 AC anchors named planned test files that do not exist | HIGH (traceability) | **MITIGATED** — 141/144 anchored and executed; 1 unannotated (AC-202), 2 GPU-blocked |
 | BA-08 | GPU/Triton backends and KV-cache measurement unvalidated | BLOCKED | `[B]` — no CUDA device |
 | BA-09 | Python 3.13 excluded from `requires-python` and CI | ACCEPTED | Documented unsupported until the CI matrix runs it |
 | BA-10 | `tensorcompact verify` can accept an artifact the loader rejects | LOW | Open (`VULN-014`) |

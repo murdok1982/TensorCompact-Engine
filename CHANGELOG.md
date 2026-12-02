@@ -51,7 +51,7 @@ GPU-gated and stay `[B] BLOCKED`).
 - `scripts/build_acceptance_matrix.py` with evidence-based statuses and safe `--fix-anchors`.
 
 **Verification**
-- Acceptance matrix re-anchored from audited maps: **138/144 ACs verified** (0 anchor gaps); 4 remain unannotated, 2 are GPU-blocked. Suite: **285 tests**.
+- Acceptance matrix re-anchored from audited maps: **141/144 ACs verified** (0 anchor gaps); 1 remains unannotated (docstring gate), 2 are GPU-blocked. Suite: **289 tests**.
 
 **Security**
 - `VULN-004` (HIGH): declared layer geometry is bound to the stored tensors and a

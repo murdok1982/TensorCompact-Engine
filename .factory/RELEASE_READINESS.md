@@ -9,7 +9,7 @@
 | # | Gate | Status | Evidence / blocker |
 | ---: | :--- | :--- | :--- |
 | 1 | All critical functional defects fixed | **PASS (working tree)** | serving, `quantize --out`, quantized metadata; see `audit/BASELINE_AUDIT.md` |
-| 2 | All mandatory ACs have evidence | **FAIL (close)** | 138/144 verified; 4 unannotated (AC-106/125/147/202), 2 GPU-blocked (`ACCEPTANCE_MATRIX.md`) |
+| 2 | All mandatory ACs have evidence | **FAIL (close)** | 141/144 verified; 1 unannotated (AC-202 docstring/mkdocs gate), 2 GPU-blocked (`ACCEPTANCE_MATRIX.md`) |
 | 3 | Compression produces reloadable artifacts | **PASS** | integrity + round-trip tests |
 | 4 | Quantization persists and reloads | **PASS** | 10 round-trip/tamper tests + 1 generation test |
 | 5 | Serving performs genuine inference | **PASS** | 11 HTTP tests with real greedy generation |
@@ -29,7 +29,7 @@
 
 ## Release blockers (ordered)
 
-1. **Re-anchor the acceptance matrix** (TD-01). 4 rows remain (metadata, full healing resume, compile toggle, docstring gate); 138/144 are anchored and executed.
+1. **Re-anchor the acceptance matrix** (TD-01). 1 row remains (the strict docstring/mkdocs gate); 141/144 are anchored and executed.
 2. ~~Independent security re-audit~~ — **done** (`APPROVED FOR RESEARCH USE`, 0 C/H). Low residuals
    (`VULN-009/011/012/014`) remain tracked in the debt register.
 3. **Tier-2 evaluation**: one real pretrained model, pinned corpus, measured perplexity/KL before and
