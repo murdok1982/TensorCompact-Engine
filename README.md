@@ -654,7 +654,7 @@ TensorCompact-Engine/
 │   ├── benchmarks/               # harness, statistics, quality, reports
 │   ├── integrations/             # transformers adapter (offline), datasets, tokenizer
 │   └── security/                 # offline guard, validators, redaction
-├── tests/                        # 205 tests: unit · numerical · integration · performance · security
+├── tests/                        # 217 tests: unit · numerical · integration · performance · security
 ├── reports/phase7/               # raw measurement JSON
 └── scripts/                      # validate_contracts.py, check_forbidden_apis.py, scan_secrets.sh
 ```
