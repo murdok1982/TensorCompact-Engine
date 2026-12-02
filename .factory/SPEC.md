@@ -136,7 +136,7 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-031:** **Given** `d=2` and a target rank `r`, **when** TT-SVD runs, **then** the relative error matches the independent truncated-SVD reference within `1e-6`.
     - *Verification Test:* `tests/numerical/test_tt_svd.py::test_matches_dense_svd_d2`
   - [ ] **AC-032:** **Given** 50 randomised shapes/rank budgets (Hypothesis), **when** decomposition runs, **then** `rel_error² ≤ Σ_k ε_k²/‖W‖_F² + 1e-9`, i.e. the reported per-step errors are a true accounting of the total error.
-    - *Verification Test:* `tests/numerical/test_tt_svd_error_accounting.py`
+    - *Verification Test:* `tests/numerical/test_tt_svd.py::test_error_accounting_identity`
   - [ ] **AC-033:** **Given** `policy="energy", eta=0.99`, **when** the decomposition returns, **then** the retained energy recomputed from the reference singular values is `≥ 0.99` at every step, and the achieved value is recorded.
     - *Verification Test:* `tests/numerical/test_tt_svd.py::test_energy_policy_is_satisfied`
   - [ ] **AC-034:** **Given** `policy="fixed", max_rank=chi`, **when** the decomposition returns, **then** every internal `r_k ≤ chi` and `r_0 == r_d == 1`.
