@@ -46,3 +46,58 @@ def release_free_memory() -> None:
         return
 
 
+@dataclass(frozen=True)
+class TensorMemorySample:
+    """Peak live tensor storage during a callable, in bytes."""
+
+    peak_bytes: int
+    final_bytes: int
+    allocations: int
+    method: str = "torch-profiler-allocations-v1"
+    available: bool = True
+    reason: str = ""
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "peak_bytes": self.peak_bytes,
+            "final_bytes": self.final_bytes,
+            "allocations": self.allocations,
+            "method": self.method,
+            "available": self.available,
+            "reason": self.reason,
+        }
+
+
+@dataclass(frozen=True)
+class RssSample:
+    """Resident-set growth sampled while a callable runs."""
+
+    baseline_bytes: int
+    peak_bytes: int
+    final_bytes: int
+    samples: int
+    interval_s: float = DEFAULT_INTERVAL_S
+    method: str = "rss-sampler-v1"
+
+    @property
+    def delta_bytes(self) -> int:
+        """Peak growth above the pre-run baseline (never negative)."""
+        return max(self.peak_bytes - self.baseline_bytes, 0)
+
+    @property
+    def final_delta_bytes(self) -> int:
+        return max(self.final_bytes - self.baseline_bytes, 0)
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "baseline_bytes": self.baseline_bytes,
+            "peak_bytes": self.peak_bytes,
+            "final_bytes": self.final_bytes,
+            "delta_bytes": self.delta_bytes,
+            "final_delta_bytes": self.final_delta_bytes,
+            "samples": self.samples,
+            "interval_s": self.interval_s,
+            "method": self.method,
+        }
+
+
