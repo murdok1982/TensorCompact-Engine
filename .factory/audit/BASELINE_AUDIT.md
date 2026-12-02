@@ -13,7 +13,7 @@
 
 | Command | Exit | Result |
 | :--- | ---: | :--- |
-| `pytest -q` | `0` | **236 passed** (unit 51 · numerical 72 · integration 83 · security 28 · performance 2) |
+| `pytest -q` | `0` | **247 passed** (unit 51 · numerical 72 · integration 90 · security 32 · performance 2) |
 | `ruff format --check .` | `0` | all files formatted |
 | `ruff check .` | `0` | All checks passed |
 | `mypy` (strict) | `0` | no issues in 134 checked files |
