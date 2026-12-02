@@ -10,6 +10,7 @@ from tensorcompact.runtime.cache_manager import CacheStats, stats_from_config
 from tensorcompact.runtime.execution_engine import build_runtime_model, kv_stats, measure_forward
 from tensorcompact.runtime.generation_engine import generate
 from tensorcompact.runtime.memory_manager import MemoryBudget, MemoryManager
+from tensorcompact.serialization.loader import load_compressed_model
 
 
 @pytest.mark.integration
@@ -18,7 +19,7 @@ def test_runtime_grafts_mpo_layers(compressed_artifact, tiny_model) -> None:  # 
     import copy
 
     base = copy.deepcopy(tiny_model)
-    runtime = build_runtime_model(artifact, base)
+    runtime = build_runtime_model(load_compressed_model(artifact), base)
     assert runtime.placement
     stats = runtime.stats()
     assert stats["mpo_layers"] > 0
