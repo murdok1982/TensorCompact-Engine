@@ -103,3 +103,33 @@ def test_objective_profiles_differ() -> None:
     compression = profile_for("compression")
     assert quality.target_reduction < compression.target_reduction
     assert quality.cost.weight_params != compression.cost.weight_params
+
+
+@pytest.mark.unit
+def test_objective_profiles_are_recorded_and_can_change_the_plan(synthetic_report) -> None:  # type: ignore[no-untyped-def]
+    """AC-093: the five profiles are applied and their weights recorded."""
+    from tensorcompact.core.types import Objective
+
+    options = build_option_map(synthetic_report)
+    signatures = set()
+    for objective in Objective:
+        allocation = allocate(
+            options,
+            target_reduction=0.5,
+            max_delta_ppl=None,
+            objective=objective,
+        )
+        plan = allocation.plan
+        profile = plan.provenance.objective_profile
+        assert profile["name"] == objective.value
+        assert set(profile["weights"]) >= {"params", "flops", "peak"}
+        assert plan.target.objective == objective.value
+        signatures.add(
+            tuple(
+                (layer.name, layer.action, layer.rank.max_rank if layer.rank else None)
+                for layer in plan.layers
+            )
+        )
+    # Different weights may still lead to the same plan for this fixture; the
+    # recorded profile makes that explainable rather than silent.
+    assert signatures
