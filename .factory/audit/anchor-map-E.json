@@ -1,0 +1,184 @@
+{
+  "AC-140": {
+    "test": "tests/integration/test_pipeline_tiny_hf.py::test_runtime_matches_transformers_greedy",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Runs transformers greedy generate (max_new_tokens=4, do_sample=False) and tensorcompact runtime generate(greedy=True) on the same prompt, then asserts ours.sequences[0] == reference[0].tolist(). Both sides use the dense tiny_model: no build_runtime_model/compressed artifact is involved, so this validates runtime.generation_engine against HF, not the grafted MPO runtime. Only the 'sequences are identical' branch is exercised; the divergence-index/numerical-cause fallback is never asserted."
+  },
+  "AC-142": {
+    "unmapped": true,
+    "reason": "No test asserts the three-way separation. test_kv_bytes_reported_separately only checks that kv_stats.to_json() exposes bytes/layers/kv_heads/head_dim; it never compares KV bytes against weight or activation bytes. MemoryBudget.to_json() does carry weights/kv/activation counters, but the generation path never reports memory, and MemoryMetrics (src/tensorcompact/benchmarks/metrics.py:41-55) exposes weights_bytes and kv_cache_bytes with no activation_bytes field."
+  },
+  "AC-143": {
+    "test": "tests/integration/test_runtime.py::test_device_scheduler_refuses_missing_cuda",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "DeviceScheduler(policy='cuda') on this CPU-only host raises DeviceUnavailableError; the test skips (pytest.skip) when CUDA is available, so on a GPU host the assertion is vacuous. The 'placement never misreported' half is covered by tests/integration/test_pipeline_tiny_hf.py::test_runtime_placement_is_reported (1 passed, exit 0), which asserts every layer's realised placement is 'cpu' and the placement report is non-empty."
+  },
+  "AC-145": {
+    "test": "tests/integration/test_runtime.py::test_generation_is_deterministic",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Same prompt, seed=0, max_new_tokens=3 greedy run twice returns identical sequences and length prompt+3. Stop handling is asserted separately by tests/integration/test_runtime.py::test_generation_respects_stop_tokens (1 passed, exit 0: tokens_generated==2 and exactly one stopped_on entry). No test uses batch>1, so the batching part of the given clause is unexercised."
+  },
+  "AC-146": {
+    "unmapped": true,
+    "reason": "The only import-graph test, tests/security/test_hardening.py::test_runtime_does_not_import_compression_pipeline, forbids surgeon/optimizer/healing only (FORBIDDEN_IN_RUNTIME at test_hardening.py:16) and globs runtime/*.py. It passes while src/tensorcompact/runtime/execution_engine.py:20 imports `tensorcompact.serialization.loader`, exactly the module AC-146 forbids ('only serialization data types'). The test cannot catch the violation because the module is absent from its forbidden list, and src/tensorcompact/runtime/serving.py:219 imports it too."
+  },
+  "AC-147": {
+    "unmapped": true,
+    "reason": "No test exercises compile=True. grep over tests/ and src/tensorcompact/runtime finds no compile toggle in the generation/runtime API, only the kernel_registry.py metadata entry for torch.compile availability (name/backend/available/reason). There is no eager-vs-compiled output comparison at 1e-5 and no test asserting that disabling compilation is semantically neutral."
+  },
+  "AC-150": {
+    "test": "tests/unit/test_experiments.py::test_run_directory_has_required_files",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts run.json, environment.json and config.yaml exist after tracker.start() and that metrics.json contains the written perplexity. The AC also requires artifacts.sha256: ExperimentTracker.record_artifacts writes it (experiment_tracker.py:91-93) but no test calls it or asserts the file, so that fourth artefact is unverified."
+  },
+  "AC-151": {
+    "unmapped": true,
+    "reason": "No test compares metrics from two runs. tests/unit/test_experiments.py covers run-dir contents, id uniqueness, fingerprint fields, NaN refusal and comparison, but nothing runs the same seed/config twice and asserts metric-JSON equality after stripping timing fields; no timing-stripping helper exists in the experiments package either."
+  },
+  "AC-152": {
+    "unmapped": true,
+    "reason": "test_resume_of_missing_run_raises only asserts IncompatibleResumeError for a run id that does not exist. test_config_registry_detects_mismatch asserts ConfigRegistry.verify raises on a changed config, with expected/actual digests in context, not the differing field name. ExperimentTracker.resume (experiment_tracker.py:109-130) never compares source_model_sha256 or config_sha256 at all, so the resume-with-mismatched-hash scenario is neither implemented nor tested."
+  },
+  "AC-153": {
+    "unmapped": true,
+    "reason": "test_comparison_reports_and_flags only asserts that two runs load, comparison.rows is non-empty and str(comparison.to_table()) contains 'run'. Comparison.to_table() (src/tensorcompact/experiments/results_store.py:22-33) prints absolute ppl/params/bytes with no per-metric delta column, and the test never creates runs with different hardware fingerprints, so neither 'per-metric deltas' nor 'non-comparable runs are flagged' is asserted."
+  },
+  "AC-154": {
+    "test": "tests/unit/test_experiments.py::test_environment_fingerprint_fields",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts environment contains python, torch, device, machine, and that the record carries seed==7 plus notes. environment_fingerprint() also emits numpy, cuda and cudnn (core/provenance.py:57-73) and reproducibility_record stores dtype, but none of those are asserted; CUDA/cuDNN versions and the dtype policy are unprotected by this test."
+  },
+  "AC-161": {
+    "unmapped": true,
+    "reason": "No test references DatasetUnavailableError and none drives load_dataset under --offline. The typed error exists (src/tensorcompact/integrations/datasets.py:52) but no test asserts it for a missing local dataset, and no test asserts that no socket call is attempted on that path."
+  },
+  "AC-162": {
+    "test": "tests/unit/test_benchmarks.py::test_benchmark_report_contract",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Runs benchmark_pair and asserts the rendered markdown contains '## Methodology' and '## Limitations', and that benchmark_results.json has schema_version=='1.0' with raw_samples. No JSON-Schema file or validator exists in the repo, so 'validates against its schema' is only the schema_version string check; the .md file on disk is not opened (render_markdown output is asserted)."
+  },
+  "AC-163": {
+    "test": "tests/unit/test_benchmarks.py::test_metrics_are_kept_separate",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts the payload exposes parameter_reduction, serialized_size_reduction, memory, latency and quality as distinct keys and that no single 'compression' key exists. Metrics are nested groups (memory has weights_bytes/kv_cache_bytes/peak_ram_bytes/peak_vram_bytes); compression time is not asserted and activation bytes are absent from MemoryMetrics."
+  },
+  "AC-164": {
+    "unmapped": true,
+    "reason": "test_failure_report_fabricates_nothing calls failed_report('run-x', 'model failed to load') directly and asserts status=='failed', original.params==0, limitations non-empty. It never runs the benchmark against an unloadable model and never asserts that a typed error is raised/aborts the run, so the AC's given/when (a model that fails to load during a benchmark) is not exercised. harness.py defines failed_report but no test drives an exception path into it."
+  },
+  "AC-165": {
+    "unmapped": true,
+    "reason": "No test covers cross-hardware comparison. compare(allow_cross_hardware=...) and the CLI --allow-cross-hardware flag exist (results_store.py:68-96, cli.py:451-454), but the only comparison test builds both runs in the same environment and never asserts the refusal, the flag override, or that hardware fingerprints are printed."
+  },
+  "AC-170": {
+    "test": "tests/integration/test_cli.py::test_help_for_every_command",
+    "exit": 0,
+    "evidence": "14 passed",
+    "note": "Parametrised over all 14 subcommands: each `--help` exits 0 and prints Usage. Root help is covered by test_root_help_lists_commands separately (asserts doctor/compress/verify appear). The AC's 'required options are documented' is not asserted: no test checks option names or required markers in the help text."
+  },
+  "AC-171": {
+    "test": "tests/integration/test_cli.py::test_doctor_succeeds_without_gpu",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "`doctor --json` exits 0 with schema_version=='1.0', cpu.logical_cores>=1 and, when no GPU is present, gpu.reason=='cuda_unavailable' — missing GPU is reported as information, not failure. Triton/other capability rows are not asserted."
+  },
+  "AC-172": {
+    "test": "tests/integration/test_cli.py::test_missing_path_exits_2",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "`inspect --model <missing path>` exits 2. The AC also requires an actionable message and no traceback unless --debug; neither the stderr text nor the absence of a traceback is asserted."
+  },
+  "AC-173": {
+    "test": "tests/integration/test_cli.py::test_compress_dry_run_writes_nothing",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "`compress --dry-run` exits 0, the JSON payload has dry_run=True and the --out directory does not exist. cli.py:270-277 also emits plan_id/layers/parameter_reduction/note, but the test asserts none of them and there is no resource-estimate field, so 'resolved plan and resource estimates are printed' is only partially covered."
+  },
+  "AC-174": {
+    "unmapped": true,
+    "reason": "No test invokes --log-format json. cli.py wires configure_logging(fmt=log_format) and STATE['log_format'], but tests/integration/test_cli.py never passes --log-format and no test parses stdout/stderr as JSON lines or asserts the level/event/run_id fields."
+  },
+  "AC-175": {
+    "test": "tests/security/test_hardening.py::test_offline_guard_blocks_external_connections",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Installs the socket guard via offline_mode(True), attempts socket.create_connection to 93.184.216.34:80 and asserts OfflineViolationError; loopback is allowed by test_offline_guard_allows_loopback (1 passed, exit 0). The AC's 'installed at process start' is not exercised: the test installs the guard explicitly inside the context manager."
+  },
+  "AC-176": {
+    "unmapped": true,
+    "reason": "test_bad_artifact_exits_3 writes a malformed manifest ('{}') and asserts only exit code 3. No CLI test tampers a tensor digest and runs `verify`, and no test asserts the offending file path or digest mismatch in the output. The loader-level test_verify_detects_tampered_tensor asserts IntegrityError mentioning sha256 but never goes through the CLI, so the AC's tampered-digest scenario is not verified end to end."
+  },
+  "AC-177": {
+    "unmapped": true,
+    "reason": "The exit-code table is only partially exercised. CLI tests cover 2 (missing path) and 3 (bad manifest); tests/unit/test_config.py::test_exit_codes_match_spec asserts the class attributes exit_code==3/4/5/6 but never triggers InfeasiblePlanError/UnsupportedArchitectureError/NumericalError through the CLI. No test verifies that the CLI returns 4, 5 or 6 for those error classes."
+  },
+  "AC-178": {
+    "unmapped": true,
+    "reason": "No test instruments the SDK entry point. grep over tests/ finds monkeypatch only in test_mpo_linear/test_render/test_activation_aware; no spy asserts an SDK function is called exactly once with parsed arguments, and cli.py duplicates command logic (e.g. compress loads the plan and calls compress_model inline), so the no-duplication claim is untested."
+  },
+  "AC-180": {
+    "test": "tests/security/test_hardening.py::test_no_http_clients_anywhere",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "AST-walks every .py under src/tensorcompact and fails if any import is requests/httpx/aiohttp/urllib3/urllib.request or a module rooted at requests/httpx/aiohttp. No exception is granted for a guard test double, so it is stricter than the AC; scope is src only, tests are not scanned."
+  },
+  "AC-181": {
+    "test": "tests/security/test_hardening.py::test_yaml_python_object_rejected",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Writes `!!python/object/apply:os.system` into a YAML config and asserts load_config raises with 'python' or 'invalid' in the message. It catches bare Exception rather than a typed TensorCompactError, so the rejection is verified but the 'typed error' clause is not asserted."
+  },
+  "AC-182": {
+    "test": "tests/security/test_artifact_security.py::test_traversal_rejected",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "resolve_within rejects '../outside.safetensors', absolute '/etc/passwd' and a NUL byte with UnsafePathError. Symlink escape is separately asserted by test_symlink_escape_rejected (1 passed, exit 0). Both exercise the pure path resolver, so 'before any I/O' is structural rather than measured with an I/O spy."
+  },
+  "AC-183": {
+    "test": "tests/security/test_hardening.py::test_json_nan_rejected",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "read_json_strict rejects NaN. Duplicate keys are rejected by test_json_duplicate_keys_rejected and an oversize payload by test_json_size_limit (5000-byte value with max_bytes=100), both 1 passed/exit 0. The 10 MB string case is not used verbatim; the size-limit mechanism is exercised with a small explicit budget."
+  },
+  "AC-184": {
+    "test": ".github/workflows/ci.yml",
+    "exit": 0,
+    "evidence": "dependency-audit job: `pip-audit --desc --strict --skip-editable` present (grep exit 0); SECURITY_AUDIT.md §4 present (grep exit 0)",
+    "note": "CI job dependency-audit (ci.yml:134-154) installs pip-audit and runs it strict over the resolved environment, then generates an SBOM with scripts/generate_sbom.py. SECURITY_AUDIT.md §4 records the pip-audit runs and an empty accepted-advisory register, but also records that `pip-audit --strict` on the editable project itself exits 1 ('not a clean result'); the exit-0 audit is over the resolved freeze. Advisory state is not reproducible offline in this session."
+  },
+  "AC-187": {
+    "unmapped": true,
+    "reason": "No test covers temp-file permissions or cleanup on failure. No test references atomic_write_bytes(mode=...), private_tmpdir or 0o600/0o700. The implementation also defaults atomic_write_bytes to 0o644 (core/io.py:45), not the 0600 the AC requires, and only private_tmpdir enforces 0700. A regression in either permission or cleanup would pass the suite."
+  },
+  "AC-188": {
+    "test": "tests/security/test_artifact_security.py::test_executable_entry_refused",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Drops evil.so in the artifact root and asserts load_compressed_model raises UnsupportedFormatError. loader.py:161-166 builds the 'artifact contains executable or suspicious entries' error with context entries[:10], but the test asserts neither the message nor the entry list; a .pth or __init__.py shim is not exercised (pickle is, in test_pickle_artifact_refused)."
+  },
+  "AC-200": {
+    "test": ".github/workflows/ci.yml",
+    "exit": 0,
+    "evidence": "install-isolation job present on py3.11/py3.12 (grep exit 0); local `python -c \"import tensorcompact\"` -> 0.1.0 (exit 0)",
+    "note": "Job install-isolation (ci.yml:89-114) matches the AC: editable install without extras on 3.11 and 3.12, import must succeed, then transformers/triton/bitsandbytes must be absent. Only the import half is reproducible in this venv (transformers 5.25.0 is installed for the integration tests), so the optional-dependency absence assertion is CI-only."
+  },
+  "AC-202": {
+    "unmapped": true,
+    "reason": "No docs-build artefact exists and pydocstyle does not pass. `python -m ruff check --select D src/tensorcompact` exits 1 with 436 errors and `python -m mkdocs build --strict` exits 1 ('No module named mkdocs'); there is no mkdocs.yml anywhere in the repo although pyproject declares the docs extra with mkdocs-material. pyproject also ignores D101/D102/D103/D105/D107, so undocumented public classes/functions would not be flagged even if the docs stack were installed."
+  },
+  "AC-203": {
+    "unmapped": true,
+    "reason": "scripts/validate_contracts.py --check-readme exits 0, but check_readme (validate_contracts.py:520-533) only checks that the 12 `tensorcompact <cmd>` tokens in README appear in the SPEC §7.6 command table. It does not check the commands exist in the CLI, does not verify that any claim is backed by a test or recorded benchmark, and does not check the unsupported-features list, so the AC's three clauses are not verified."
+  },
+  "AC-205": {
+    "unmapped": true,
+    "reason": "scripts/validate_contracts.py --check-release-files exits 0, but its must_exist list is LICENSE, README.md, pyproject.toml and .gitignore (validate_contracts.py:536-547). CHANGELOG.md, SECURITY.md and CONTRIBUTING.md are only reported as 'deferred to Phase 7' when absent via res.ok, so a missing file still passes, and no comparison against the released version (pyproject 0.1.0 / __version__) is performed. The four files named by the AC are not enforced."
+  }
+}
