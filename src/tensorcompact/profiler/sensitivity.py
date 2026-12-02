@@ -15,7 +15,8 @@ from typing import Any
 import torch
 
 from tensorcompact.core.config import ProfileConfig
-from tensorcompact.core.provenance import sha256_json
+from tensorcompact.core.errors import IncompatibleResumeError
+from tensorcompact.core.provenance import sha256_json, sha256_tensor
 from tensorcompact.math.shape_optimizer import search
 from tensorcompact.math.svd_decomposer import RankSpec, reconstruct_from_cores, tt_svd
 from tensorcompact.math.tensorize import crop
@@ -30,7 +31,7 @@ from tensorcompact.profiler.sensitivity_report import (
     Probe,
     SensitivityReport,
     make_report,
-    read_checkpoint,
+    read_checkpoint_header,
     write_checkpoint,
 )
 
@@ -42,6 +43,17 @@ class SweepState:
     @staticmethod
     def key(layer: str, rank: int) -> str:
         return f"{layer}@{rank}"
+
+
+def _sweep_signature(
+    config: ProfileConfig, layers: Mapping[str, torch.nn.Module], seed: int
+) -> str:
+    weights: dict[str, str] = {}
+    for name, module in layers.items():
+        weight = getattr(module, "weight", None)
+        if weight is not None:
+            weights[name] = sha256_tensor(weight.detach())
+    return sha256_json({"seed": seed, "config": config.model_dump(mode="json"), "weights": weights})
 
 
 def _projection_of(layer_name: str) -> str:
@@ -79,7 +91,17 @@ def profile_sensitivity(
     """Probe every layer over the rank grid and build a report."""
     baseline = evaluate_perplexity(model, batches)
     reference_logits = collect_logits(model, batches)
-    state = SweepState(read_checkpoint(checkpoint_path) if checkpoint_path else {})
+    signature = _sweep_signature(config, layers, seed)
+    stored_signature, completed = (
+        read_checkpoint_header(checkpoint_path) if checkpoint_path else (None, {})
+    )
+    if stored_signature and stored_signature != signature:
+        raise IncompatibleResumeError(
+            "checkpoint was produced by a different sweep configuration or model",
+            hint="Discard the checkpoint or rerun with the original config/seed.",
+            context={"checkpoint": stored_signature, "current": signature},
+        )
+    state = SweepState(completed)
 
     curves: list[Curve] = []
     for layer_name, module in layers.items():
@@ -109,7 +131,7 @@ def profile_sensitivity(
             curve.probes.append(probe)
             state.completed[key] = probe.model_dump()
             if checkpoint_path:
-                write_checkpoint(checkpoint_path, state.completed)
+                write_checkpoint(checkpoint_path, state.completed, signature)
         curves.append(curve)
 
     return make_report(
