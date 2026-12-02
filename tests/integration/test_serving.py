@@ -100,3 +100,19 @@ def test_invalid_requests_are_rejected(server_port: int, payload: dict) -> None:
     assert status == 422
 
 
+@pytest.mark.unit
+def test_serve_refuses_without_base_model(tmp_path: Path, compressed_artifact) -> None:  # type: ignore[no-untyped-def]
+    artifact, _result = compressed_artifact
+    with pytest.raises(ConfigValidationError):
+        serve(artifact)
+
+
+@pytest.mark.integration
+def test_cli_serve_requires_base_model(compressed_artifact) -> None:  # type: ignore[no-untyped-def]
+    from typer.testing import CliRunner
+
+    from tensorcompact.cli import app
+
+    artifact, _result = compressed_artifact
+    result = CliRunner().invoke(app, ["serve", "--model", str(artifact)])
+    assert result.exit_code == 2, result.output
