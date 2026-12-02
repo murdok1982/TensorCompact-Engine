@@ -15,13 +15,14 @@ from tensorcompact.core.config import GenerationConfig
 from tensorcompact.profiler.evaluation import evaluate_perplexity
 from tensorcompact.runtime.execution_engine import build_runtime_model
 from tensorcompact.runtime.generation_engine import generate
+from tensorcompact.serialization.loader import load_compressed_model
 
 
 @pytest.mark.integration
 def test_tiny_hf_end_to_end(compressed_artifact, tiny_model) -> None:  # type: ignore[no-untyped-def]
     artifact, result = compressed_artifact
     base = copy.deepcopy(tiny_model)
-    runtime = build_runtime_model(artifact, base)
+    runtime = build_runtime_model(load_compressed_model(artifact), base)
 
     batches = [{"input_ids": torch.randint(0, 64, (1, 8))} for _ in range(2)]
     before = evaluate_perplexity(tiny_model, batches)
@@ -60,6 +61,8 @@ def test_runtime_matches_transformers_greedy(tiny_model) -> None:  # type: ignor
 @pytest.mark.integration
 def test_runtime_placement_is_reported(tiny_model, compressed_artifact) -> None:  # type: ignore[no-untyped-def]
     artifact, _ = compressed_artifact
-    runtime = build_runtime_model(artifact, copy.deepcopy(tiny_model), device="cpu")
+    runtime = build_runtime_model(
+        load_compressed_model(artifact), copy.deepcopy(tiny_model), device="cpu"
+    )
     assert all(device == "cpu" for device in runtime.placement.values())
     assert runtime.stats()["placement"]
