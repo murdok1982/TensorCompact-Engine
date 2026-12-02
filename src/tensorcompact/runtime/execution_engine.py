@@ -75,6 +75,7 @@ def build_runtime_model(
     device: str = "cpu",
     budget: MemoryBudget | None = None,
     loader: Callable[[Path], RuntimeArtifact] | None = None,
+    compile: bool = False,
 ) -> RuntimeModel:
     """Graft artifact layers onto a freshly built base model.
 
@@ -104,6 +105,15 @@ def build_runtime_model(
     manager.account_weights(base_model)
     scheduler = DeviceScheduler(policy=device)  # type: ignore[arg-type]
     placement = scheduler.apply(base_model) if device != "cpu" else dict.fromkeys(replaced, "cpu")
+    if compile:
+        if hasattr(torch, "compile"):
+            try:
+                base_model.forward = torch.compile(base_model.forward, dynamic=True)
+                notes.append("compile=enabled")
+            except Exception as exc:  # pragma: no cover - depends on torch build
+                notes.append(f"compile=failed:{type(exc).__name__}")
+        else:
+            notes.append("compile=unavailable")
     base_model.eval()
     return RuntimeModel(model=base_model, loaded=loaded, placement=placement, notes=notes)
 
