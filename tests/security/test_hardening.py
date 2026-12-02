@@ -13,7 +13,7 @@ from tensorcompact.core.errors import ManifestSchemaError, OfflineViolationError
 from tensorcompact.security.offline_guard import install, offline_mode, uninstall
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "tensorcompact"
-FORBIDDEN_IN_RUNTIME = ("surgeon", "optimizer", "healing")
+FORBIDDEN_IN_RUNTIME = ("surgeon", "optimizer", "healing", "serialization")
 HTTP_CLIENTS = {"requests", "httpx", "aiohttp", "urllib3", "urllib.request"}
 
 
