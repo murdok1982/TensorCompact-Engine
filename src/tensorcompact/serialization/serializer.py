@@ -5,20 +5,27 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 import torch
 from safetensors.torch import save_file
 
 from tensorcompact.core.io import AtomicDirectory, atomic_write_json
-from tensorcompact.core.provenance import environment_fingerprint, sha256_bytes, sha256_tensors
+from tensorcompact.core.provenance import (
+    environment_fingerprint,
+    sha256_bytes,
+    sha256_tensor,
+    sha256_tensors,
+)
 from tensorcompact.math.mpo_linear import MPOLinear
+from tensorcompact.quantizer.hybrid_quant import QuantizedLinear
 from tensorcompact.serialization.manifest import (
     LayerRecord,
     Manifest,
     PaddingRecord,
     PrecisionRecord,
     Provenance,
+    QuantRecord,
     RankRecord,
     TensorFile,
 )
