@@ -1,0 +1,104 @@
+{
+  "AC-111": {
+    "unmapped": true,
+    "reason": "test_missing_key_rejected and test_unexpected_key_rejected only assert that ManifestSchemaError is raised; neither asserts the JSON pointer of the offending field, and the serialization layer contains no pointer construction at all (grep 'pointer' over src returns nothing). A regression that drops location reporting would still pass."
+  },
+  "AC-112": {
+    "test": "tests/security/test_artifact_security.py::test_verify_detects_tampered_tensor",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Flips one byte of tensors.safetensors and asserts IntegrityError plus 'sha256'/'integrity' in the message, and the raise prevents any model from being returned. The message names the file and 'sha256_mismatch', but the test never asserts the expected/actual digest values (they only live in error.context['failures'])."
+  },
+  "AC-114": {
+    "test": "tests/security/test_artifact_security.py::test_pickle_artifact_refused",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Places pytorch_model.bin in the artifact root and asserts UnsupportedFormatError whose message contains 'pickle'. The refusal is verified; the 'safe alternative' is only in the hint ('Convert to safetensors (ADR-006)') and is not asserted by the test."
+  },
+  "AC-115": {
+    "test": "tests/security/test_artifact_security.py::test_oversized_declared_dimensions_rejected_before_allocation",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Declares a 60000x60000 weight for a 16x16 stored tensor and asserts ManifestSchemaError with 'disagree' plus per-tensor problems in context. Covers shape disagreement across every offending tensor with expected/actual data; a dtype-only disagreement is not exercised."
+  },
+  "AC-116": {
+    "test": "tests/security/test_artifact_security.py::test_unknown_format_version_refused",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Sets format_version='9.9' and asserts (FormatVersionError, ManifestSchemaError). It does not assert the supported range reported to the user, nor exercise the 'migration applied only when explicitly enabled' branch."
+  },
+  "AC-117": {
+    "unmapped": true,
+    "reason": "No test references trust_remote_code or auto_map anywhere under tests/. The only occurrences are src/tensorcompact/integrations/transformers_adapter.py and core/config.py. Neither the fail-closed UnsupportedFormatError nor the 'never imports model-repository code' guarantee is asserted by any executable test."
+  },
+  "AC-120": {
+    "test": "tests/integration/test_healing.py::test_healing_reduces_loss_on_learnable_fixture",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Runs SFT healing with a fixed seed and asserts steps>0, non-empty history, and selected_checkpoint=='pre_healing' OR improvement (the honest-selection disjunction). It uses max_steps=6, not the 200 steps of the AC, and never asserts the >=20% relative validation-loss drop, so the quantitative threshold is unverified."
+  },
+  "AC-121": {
+    "test": "tests/integration/test_healing.py::test_loss_matches_hand_computed_reference",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Computes KL distillation loss on a 1x2x3 logits fixture with temperature=2.0 and asserts allclose to a hand-computed reference at atol=1e-6 (includes temperature**2 and batchmean over positions). ignore_index masking and alpha weighting are covered by sibling tests test_masked_positions_are_ignored and test_combined_loss_weights, not by this anchor."
+  },
+  "AC-122": {
+    "test": "tests/integration/test_healing.py::test_healing_with_teacher_keeps_teacher_untouched",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Hashes teacher parameters with sha256_tensors before/after heal(logit) and asserts equality, plus result.teacher_untouched. The test freezes the teacher itself but never asserts requires_grad is False afterwards, nor that no optimizer state references teacher tensors."
+  },
+  "AC-123": {
+    "test": "tests/unit/test_benchmarks.py::test_teacher_cache_invalidation",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts invalidate_reason=='cache_missing' on a cold cache, validity/read after write, and that changing temperature yields a reason containing 'key_mismatch' and 'temperature'. Only the temperature component is mutated; teacher_hash, dataset_sha256 and top_k changes are not exercised."
+  },
+  "AC-124": {
+    "test": "tests/integration/test_healing.py::test_topk_reports_retained_mass_and_is_not_labeled_exact",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts topk_kl_loss loss>=0 and 0<retained_mass<=1. Despite the test name, nothing asserts approximation=='top_k', the k value, or the absence of an exact-KL label in recorded metadata (LossBreakdown carries retained_mass but no approximation field)."
+  },
+  "AC-125": {
+    "unmapped": true,
+    "reason": "No test exercises healing checkpoint resume. tests/unit/test_experiments.py only covers experiment-tracker resume guards, and tests/integration/test_hardware_and_profiling.py only covers the profiler sensitivity-report checkpoint. Nothing calls healing.recovery.resume/CheckpointManager to assert optimizer, scheduler, RNG and dataloader restoration or the step N+1 loss equality within 1e-6."
+  },
+  "AC-126": {
+    "test": "tests/integration/test_healing.py::test_only_declared_components_are_trainable",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts trainable_parameters(model, ['model.layers.0.self_attn.q_proj']) equals exactly the set of parameters with requires_grad=True. It checks the declared selection, not gradients: no backward pass asserts that undeclared components keep grad is None."
+  },
+  "AC-127": {
+    "unmapped": true,
+    "reason": "No test drives a run whose validation loss worsens. The nearest test (test_healing_reduces_loss_on_learnable_fixture) only asserts the disjunction selected_checkpoint=='pre_healing' OR improvement on a 6-step run, never that the pre-healing artifact is retained when improvement is false."
+  },
+  "AC-130": {
+    "test": "tests/numerical/test_quantization.py::test_affine_error_within_group_bound",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Quantizes a 32x64 tensor with group_size=32 and asserts bound_holds(), which dequantizes and checks every element against its own group's scale/2 (diff <= per_group_scale/2 + 1e-6). This implicitly requires per-group scales/zero-points to exist and be used; the test does not separately assert that scales and zeros are recorded/exported."
+  },
+  "AC-131": {
+    "test": "tests/numerical/test_quantization.py::test_int8_beats_int4",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "On the same 16x128 fixture, asserts err8['relative_frobenius'] <= err4['relative_frobenius'] and that int4 relative error < 1.0, with both errors actually computed and compared."
+  },
+  "AC-132": {
+    "test": "tests/numerical/test_quantization.py::test_mpo_cores_are_never_quantized_by_default",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Applies QuantPolicy(dense_default='int8') to a model containing MPOLinear + Linear and asserts the MPO core dtype is unchanged, a skipped entry is recorded and result.converted==['1:int8']. The policy echo in artifact metadata (manifest precision_policy) is not asserted."
+  },
+  "AC-133": {
+    "unmapped": true,
+    "reason": "No test simulates bitsandbytes being absent/NF4 being requested and then asserts either BackendUnavailableError (strict) or reference_fallback=true. test_nf4_roundtrip_is_close only checks shape and numerical closeness of the pure-PyTorch NF4 helper, and test_quantized_linear_runs_and_reports_reference asserts reference_fallback on the affine torch_reference path, not on the NF4 backend-resolution path."
+  },
+  "AC-135": {
+    "unmapped": true,
+    "reason": "No test imports or exercises tensorcompact.quantizer.quantization_validation (the only implementation of output-space MSE). Every quantization test reports weight-space relative_frobenius only, so 'output-space MSE per layer is reported in addition to weight-space error' has no executable assertion."
+  }
+}
