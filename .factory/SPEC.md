@@ -265,7 +265,7 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-105:** **Given** an unknown architecture, **when** inspection runs, **then** `UnsupportedArchitectureError` names the class and no partial modification occurs.
     - *Verification Test:* `tests/integration/test_pipeline_synthetic.py::test_unknown_architecture_raises_without_mutation`
   - [ ] **AC-106:** **Given** a compressed artifact, **when** reloaded, **then** model config, tokenizer files, generation config and attention implementation metadata are present and equal to the source values.
-    - *Verification Test:* `tests/integration/test_artifact_metadata_preserved.py`
+    - *Verification Test:* `tests/integration/test_artifact_metadata_preserved.py::test_source_metadata_files_are_copied_and_reloadable`
   - [ ] **AC-107:** **Given** a compression run killed mid-way (simulated exception), **when** the process exits, **then** the source is intact and no partial artifact directory is left behind (temp dir removed or clearly marked `incomplete`).
     - *Verification Test:* `tests/integration/test_pipeline_contract_gaps.py::test_failed_artifact_write_leaves_no_partial_directory`
 
@@ -301,7 +301,7 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-124:** **Given** top-k distillation, **when** the result is recorded, **then** `approximation="top_k"`, `k`, and `retained_mass` are stored, and no code path labels it as exact KL.
     - *Verification Test:* `tests/integration/test_healing.py::test_topk_reports_retained_mass_and_is_not_labeled_exact`
   - [ ] **AC-125:** **Given** a checkpoint at step N, **when** resumed, **then** optimizer, scheduler, RNG and dataloader position are restored and step N+1 loss matches the uninterrupted run within `1e-6`.
-    - *Verification Test:* `tests/integration/test_checkpoint_resume.py`
+    - *Verification Test:* `tests/integration/test_checkpoint_resume.py::test_resume_restores_optimizer_scheduler_and_rng`
   - [ ] **AC-126:** **Given** a healing config, **when** gradients are inspected, **then** only declared trainable components have non-`None` gradients.
     - *Verification Test:* `tests/integration/test_healing.py::test_only_declared_components_are_trainable`
   - [ ] **AC-127:** **Given** a run whose validation loss worsens, **when** it finishes, **then** the pre-healing artifact is retained and `selected_checkpoint="pre_healing"` is recorded.
@@ -341,7 +341,7 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-146:** **Given** the runtime package, **when** the import graph is computed, **then** no module under `runtime/` imports `surgeon`, `healing`, `optimizer` or `serialization.loader` (only `serialization` data types).
     - *Verification Test:* `tests/unit/runtime/test_no_compression_imports.py::test_runtime_does_not_import_the_compression_pipeline`
   - [ ] **AC-147:** **Given** `compile=True`, **when** outputs are compared with eager, **then** they agree within `1e-5` and disabling compilation changes nothing semantically.
-    - *Verification Test:* `tests/integration/test_runtime_compile_toggle.py`
+    - *Verification Test:* `tests/integration/test_runtime_compile_toggle.py::test_compile_toggle_preserves_outputs_or_reports_unavailable`
 
 ### Feature F-17: Experiment Tracking and Reproducibility
 - **REQ-17:** `experiments/` records a unique run id, the resolved config, environment fingerprint, seeds, hardware profile, timings, memory, metrics and artifact hashes; it supports comparison and safe resume.
