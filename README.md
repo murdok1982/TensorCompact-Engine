@@ -355,7 +355,7 @@ Verify:
 ```bash
 tensorcompact doctor
 tensorcompact version
-python -m pytest -q -m "not gpu and not slow"   # 217 tests
+python -m pytest -q -m "not gpu and not slow"   # 236 tests
 ```
 
 ### Optional extras
@@ -663,7 +663,7 @@ TensorCompact-Engine/
 │   ├── benchmarks/               # harness, statistics, quality, reports
 │   ├── integrations/             # transformers adapter (offline), datasets, tokenizer
 │   └── security/                 # offline guard, validators, redaction
-├── tests/                        # 217 tests: unit · numerical · integration · performance · security
+├── tests/                        # 236 tests: unit · numerical · integration · performance · security
 ├── reports/phase7/               # raw measurement JSON
 └── scripts/                      # validate_contracts.py, check_forbidden_apis.py, scan_secrets.sh
 ```
@@ -689,8 +689,7 @@ bash scripts/scan_secrets.sh
 
 The project is **spec-driven**: `.factory/SPEC.md` defines 144 acceptance criteria, each owned by an
 atomic task in `.factory/TASKS.md` and anchored to an executable test. `scripts/validate_contracts.py`
-fails if an AC loses its owner or its test. Current state: **82 tasks verified, 2 blocked on GPU
-hardware, 217 tests passing**.
+fails if an AC loses its owner or its test. Current state: **89/96 tasks verified (3 blocked: GPU + real-model assets; 2 pending, 1 in progress, 1 deferred), 236 tests passing**.
 
 Evidence over assertion:
 
