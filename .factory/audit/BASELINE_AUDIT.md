@@ -67,8 +67,8 @@
 
 ## 5. Verdict
 
-The CPU reference path is coherent and executable, and the Phase-0 functional/security defects above
-are closed **in the working tree** pending the independent re-audit sign-off. The project is **not
-release-ready for 2.0**: GPU paths are blocked, no real pretrained model has been evaluated, the
+The CPU reference path is coherent and executable. The Phase-0 functional/security defects above are
+closed and the independent auditor signed off `APPROVED FOR RESEARCH USE` (0 CRITICAL / 0 HIGH) at
+code `1f24b06`. The project is **not release-ready for 2.0**: GPU paths are blocked, no real pretrained model has been evaluated, the
 acceptance matrix exposes 110 rows that still need re-anchoring, and `pip-audit` has not been run
 against the editable project itself.
