@@ -1,0 +1,90 @@
+{
+  "AC-024": {
+    "test": "tests/numerical/test_shape_optimizer.py::test_ranking_is_deterministic",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Runs search(11008, 4096, orders=(2,3,4)) twice and compares selected.shape, selected.score and the ordered out_factors list of ranked[]. search() has no seed parameter (deterministic by construction), and the full candidate payloads (costs, padding, ranks) of non-selected entries are not compared."
+  },
+  "AC-025": {
+    "test": "tests/numerical/test_shape_optimizer.py::test_alignment_rejection_is_recorded",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Uses alignment=16 (the AC states alignment=8). Asserts alignment_ok is False on rejects, reject_reason=='E0301_ALIGNMENT' is recorded in rejected[], every rejected candidate carries a reason code, and ranked[] contains only alignment_ok candidates."
+  },
+  "AC-026": {
+    "test": "tests/numerical/test_shape_optimizer.py::test_infeasible_request_raises_with_context",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts NoFeasibleTensorizationError is raised and its message contains 'no feasible tensorisation'. The rejected candidates and overheads exist in exc.context['rejected'] in the implementation, but the test does not assert that payload."
+  },
+  "AC-040": {
+    "test": "tests/unit/test_decomposers.py::test_every_method_populates_required_fields",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Exercises all 7 registered methods and asserts method, logical_shape, ranks, params>0, relative_error>=0, precision and cores are populated. It does not assert representation, elapsed_s or peak_bytes (all required, non-Optional DecompositionResult fields)."
+  },
+  "AC-041": {
+    "test": "tests/unit/test_decomposers.py::test_unknown_method_lists_alternatives",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts UnknownDecompositionError and that its hint contains 'tt_svd'. The hint is built as 'Available: <all registered names>', so the alternatives list is genuinely exercised."
+  },
+  "AC-042": {
+    "test": "tests/unit/test_decomposers.py::test_randomized_matches_exact_within_tolerance",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Single seed=0 and one spectrum-decaying 48x40 matrix, not the 20 seeds the AC specifies. The bound asserted is exact_error*1.05 + 1e-6, marginally looser than the stated 1.05x."
+  },
+  "AC-043": {
+    "unmapped": true,
+    "reason": "No test asserts ALS / iterative-refinement monotonicity. tests/unit/test_decomposers.py::test_every_method_populates_required_fields only calls decompose('iterative_svd') and checks populated fields; nothing reads details['objective_history'] or details['refinement_rejected'], and no test verifies a non-increasing weighted objective or the refinement_rejected=True path."
+  },
+  "AC-052": {
+    "test": "tests/numerical/test_activation_aware.py::test_covariance_estimator_matches_batch",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Streams 50x12 fp64 samples in chunks of 7 through CovarianceAccumulator and compares with covariance_from_samples using rtol=1e-10/atol=1e-12, stricter than the AC's 1e-6 relative."
+  },
+  "AC-055": {
+    "test": "tests/numerical/test_activation_aware.py::test_no_matrix_inverse_on_the_weighted_path",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Monkeypatches torch.linalg.inv to raise AssertionError and runs activation_aware_mpo end-to-end; success proves the weighted path does not call a matrix inverse."
+  },
+  "AC-060": {
+    "test": "tests/unit/test_mpo_linear.py::test_forward_matches_dense_reconstruction",
+    "exit": 0,
+    "evidence": "3 passed",
+    "note": "Three parametrisations cover d=2 and d=3 with leading dims (N,), (5,N) and (2,3,N), comparing forward(x) with x @ reconstruct_weight().mT. No d=4 case, and the tolerance used is atol=1e-4, not the relative 1e-5 stated in the AC."
+  },
+  "AC-061": {
+    "unmapped": true,
+    "reason": "Only the spy conjunct is covered: tests/unit/test_mpo_linear.py::test_forward_never_calls_reconstruct monkeypatches reconstruct_weight to raise on a 64x64 layer. No test measures the largest single tensor allocation against 0.25 x dense_weight_bytes, and the declared tests/performance/test_mpo_forward_never_materialises.py does not exist on disk."
+  },
+  "AC-063": {
+    "unmapped": true,
+    "reason": "No test round-trips MPOLinear through state_dict (state_dict is not used anywhere under tests/). tests/unit/test_mpo_linear.py::test_bias_and_metadata_roundtrip only reads compression_stats() and asserts in/out features, boundary ranks, parameter counts and bias presence; it never asserts padded_in, padded_out or the tensorisation after a round-trip."
+  },
+  "AC-064": {
+    "test": "tests/unit/test_mpo_linear.py::test_dtype_mismatch_is_explicit",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "fp64 input against fp32 cores raises DtypeMismatchError. The test asserts the typed error only; it does not additionally prove no implicit upcast happened before the raise."
+  },
+  "AC-065": {
+    "unmapped": true,
+    "reason": "No test saves and reloads an MPOLinear through safetensors and compares forwarded outputs. tests/security/test_artifact_security.py::test_roundtrip_is_bit_identical loads the same artifact twice and compares parameters only (no save/reload cycle, no forward), and tests/integration/test_pipeline_synthetic.py::test_loaded_mpo_layer_runs asserts output shape and finiteness only."
+  },
+  "AC-066": {
+    "test": "tests/unit/test_mpo_linear.py::test_empty_batch_and_single_vector",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts layer(randn(0,32)).shape == (0,32) and layer(randn(32)).shape == (32,). The fixture has M==N==32, so the (0,N)->(0,M) and (N,)->(M,) distinction is not observable, and finiteness/NaN absence is not asserted (shape only)."
+  },
+  "AC-067": {
+    "test": "tests/unit/test_mpo_linear.py::test_bad_core_named",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts InvalidMPOShapeError is raised on inconsistent core shapes and that the message contains 'core'. It does not assert the offending core index or the mismatched dimension, although _validate_cores does include both (e.g. 'core 1 has shape (2,4,5,1), expected (2,4,4,r_2)')."
+  }
+}
