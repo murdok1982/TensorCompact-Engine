@@ -142,9 +142,17 @@ def _read_manifest(root: Path) -> Manifest:
     try:
         return Manifest.model_validate(raw)
     except Exception as exc:
+        pointers: list[str] = []
+        errors = getattr(exc, "errors", None)
+        if callable(errors):
+            for error in errors():
+                location = "/".join(str(part) for part in error.get("loc", ()))
+                pointers.append(f"/{location}" if location else "/")
+        pointer_text = f" (pointer(s): {', '.join(pointers)})" if pointers else ""
         raise ManifestSchemaError(
-            f"manifest.json does not match schema v{CURRENT_VERSION}: {exc}",
+            f"manifest.json does not match schema v{CURRENT_VERSION}{pointer_text}: {exc}",
             hint="Validate against schemas/manifest.v1.schema.json.",
+            context={"pointers": pointers},
         ) from exc
 
 
