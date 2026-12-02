@@ -235,7 +235,7 @@ def _sweep_left(
 
 
 def _sweep_right(
-    tensor: torch.Tensor,
+    interleaved: torch.Tensor,
     shape: TensorShape,
     spec: RankSpec,
     sites: tuple[int, ...],
@@ -245,11 +245,12 @@ def _sweep_right(
     errors_rev: list[float] = []
     energies_rev: list[float] = []
 
-    flat = tensor.reshape(*sites)
-    norm = float(torch.linalg.norm(flat.to(torch.float64)))
+    flat = interleaved.reshape(*sites)
+    norm = frobenius_norm(flat)
     step_tol = spec.tolerance * norm / math.sqrt(max(d - 1, 1)) if norm > 0 else spec.tolerance
 
     residual = flat.unsqueeze(-1)  # trailing rank r_d = 1
+    del flat, interleaved
     for k in range(d - 1, 0, -1):
         r_next = residual.shape[-1]
         mat = residual.reshape(-1, sites[k] * r_next)
