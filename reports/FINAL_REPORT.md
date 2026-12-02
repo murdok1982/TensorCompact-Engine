@@ -154,7 +154,7 @@ remain `[B] BLOCKED` and were **not** marked done.
 | Task | AC | Result |
 | :--- | :--- | :--- |
 | `TASK-P1-011` decomposition memory harness | `AC-038` | peak **269 549 608 B = 4.02× dense** (bound 8×) |
-| `TASK-P3-004` memory-prediction accuracy | `AC-018` | predicted 409 495 142 B vs measured 407 158 784 B → **0.57%** error |
+| `TASK-P3-004` memory-prediction accuracy | `AC-018` | predicted 409 495 142 B vs measured 372 895 744 B → **9.81%** error (0.6–10% across runs, tolerance 25%) |
 | `TASK-P5-008` quantized artifact round-trip | `AC-134` | 10 tests: metadata written, revalidated on load, 7 tamper cases fail closed |
 
 The measurement exposed a real defect and it was fixed before recording the numbers: the
