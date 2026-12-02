@@ -152,3 +152,35 @@ def test_missing_quantization_record_fails_closed(quantized_artifact) -> None:  
     assert "quantization" in str(excinfo.value).lower()
 
 
+@pytest.mark.integration
+def test_cli_quantize_writes_loadable_artifact(tmp_path: Path, compressed_artifact) -> None:  # type: ignore[no-untyped-def]
+    from typer.testing import CliRunner
+
+    from tensorcompact.cli import app
+
+    artifact, _result = compressed_artifact
+    out = tmp_path / "quantized"
+    invocation = CliRunner().invoke(
+        app,
+        [
+            "quantize",
+            "--model",
+            str(artifact),
+            "--out",
+            str(out),
+            "--precision",
+            "int8",
+        ],
+    )
+    assert invocation.exit_code == 0, invocation.output
+    payload = json.loads(invocation.output)
+    assert payload["quantized_layers"] >= 1
+    assert out.is_dir()
+
+    loaded = load_compressed_model(out)
+    assert loaded.manifest.quantized is True
+    assert loaded.stats()["quantized_layers"] == payload["quantized_layers"]
+    converted = {entry.split(":", 1)[0] for entry in payload["converted"]}
+    assert converted
+    for name in converted:
+        assert isinstance(loaded.materialise(name), QuantizedLinear)
