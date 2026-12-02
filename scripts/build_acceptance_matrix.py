@@ -101,7 +101,7 @@ def _status(
     task_status: dict[str, str],
     refs: dict[str, list[tuple[str, str]]],
 ) -> str:
-    if block["tag"] in {"H", "P"} or any(task_status.get(t) == "B" for t in owners.get(ac, [])):
+    if block["tag"] == "H" or any(task_status.get(t) == "B" for t in owners.get(ac, [])):
         return "BLOCKED"
     anchor = block["anchor"]
     if not anchor:
