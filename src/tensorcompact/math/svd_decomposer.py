@@ -179,7 +179,7 @@ def tt_svd(
 
 
 def _sweep_left(
-    tensor: torch.Tensor,
+    interleaved: torch.Tensor,
     shape: TensorShape,
     spec: RankSpec,
     sites: tuple[int, ...],
@@ -197,11 +197,14 @@ def _sweep_left(
         else None
     )
 
-    flat = tensor.reshape(*sites)
-    norm = float(torch.linalg.norm(flat.to(torch.float64)))
+    flat = interleaved.reshape(*sites)
+    norm = frobenius_norm(flat)
     step_tol = spec.tolerance * norm / math.sqrt(max(d - 1, 1)) if norm > 0 else spec.tolerance
 
     residual = flat.unsqueeze(0)  # leading rank r_0 = 1
+    # ``residual`` keeps the storage alive through the first bond only; after
+    # the first sweep step the interleaved buffer can be reclaimed.
+    del flat, interleaved
     for k in range(d - 1):
         r_prev = residual.shape[0]
         mat = residual.reshape(r_prev * sites[k], -1)
