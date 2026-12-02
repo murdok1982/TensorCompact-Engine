@@ -106,7 +106,13 @@ class ExperimentTracker:
             out.append(data)
         return out
 
-    def resume(self, run_id: str) -> RunRecord:
+    def resume(
+        self,
+        run_id: str,
+        *,
+        expected_config_sha256: str | None = None,
+        expected_source_sha256: str | None = None,
+    ) -> RunRecord:
         directory = self.root / run_id
         meta = directory / "run.json"
         if not meta.is_file():
@@ -117,6 +123,24 @@ class ExperimentTracker:
                 hint="List runs with `tensorcompact compare --runs <dir>`.",
             )
         data = json.loads(meta.read_text(encoding="utf-8"))
+        from tensorcompact.core.errors import IncompatibleResumeError
+
+        if expected_config_sha256 is not None and data["config_sha256"] != expected_config_sha256:
+            raise IncompatibleResumeError(
+                "run was produced by a different configuration",
+                context={"checkpoint": data["config_sha256"], "current": expected_config_sha256},
+            )
+        if (
+            expected_source_sha256 is not None
+            and data.get("source_model_sha256", "") != expected_source_sha256
+        ):
+            raise IncompatibleResumeError(
+                "run was produced from a different source model",
+                context={
+                    "checkpoint": data.get("source_model_sha256", ""),
+                    "current": expected_source_sha256,
+                },
+            )
         return RunRecord(
             run_id=data["run_id"],
             directory=directory,
