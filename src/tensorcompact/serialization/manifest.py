@@ -81,10 +81,29 @@ class PrecisionRecord(_Model):
 
 
 class QuantRecord(_Model):
+    """Quantization parameters of one layer (AC-134).
+
+    Every field is cross-checked against the stored tensors on load; the two
+    digests are content anchors for the scale and zero-point buffers, which are
+    what make a quantized tensor reproducible.
+    """
+
     bits: int = Field(ge=2, le=16)
     scheme: Literal["affine", "symmetric", "nf4"]
     group_size: int = Field(ge=16)
     scales_sha256: str = ""
+    zero_points_sha256: str = ""
+    backend: str = "torch_reference"
+    reference_fallback: bool = True
+
+    @field_validator("scales_sha256", "zero_points_sha256")
+    @classmethod
+    def _hex_or_empty(cls, v: str) -> str:
+        if v:
+            if len(v) != 64:
+                raise ValueError("digest must be 64 hex characters")
+            int(v, 16)
+        return v.lower()
 
 
 class FusionRecord(_Model):
