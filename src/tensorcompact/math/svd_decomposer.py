@@ -22,7 +22,13 @@ import torch
 
 from tensorcompact.core.errors import InvalidMPOShapeError, NumericalError
 from tensorcompact.core.types import Canonical, DecompositionResult, RankPolicy
-from tensorcompact.math.numerics import ensure_finite, relative_frobenius_error, svd, working_dtype
+from tensorcompact.math.numerics import (
+    ensure_finite,
+    frobenius_norm,
+    relative_frobenius_error,
+    svd,
+    working_dtype,
+)
 from tensorcompact.math.tensorize import TensorShape, crop, tensorize, untensorize
 
 
