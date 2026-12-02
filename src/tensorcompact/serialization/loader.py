@@ -352,9 +352,18 @@ def _check_shapes(manifest: Manifest, tensors: dict[str, torch.Tensor]) -> None:
                         "actual": actual,
                     }
                 )
+    extra_tensors = sorted(set(tensors) - declared_tensors)
+    if extra_tensors:
+        problems.append({"problem": "undeclared tensors", "names": extra_tensors[:10]})
+    extra_shapes = sorted(set(manifest.tensor_shapes) - declared_tensors)
+    if extra_shapes:
+        problems.append(
+            {"problem": "tensor_shapes for undeclared tensors", "names": extra_shapes[:10]}
+        )
     if problems:
         raise ManifestSchemaError(
             f"{len(problems)} tensor(s) disagree with the manifest",
+            hint="Every declared dimension, bias flag and tensor name must match the stored data.",
             context={"problems": problems[:10]},
         )
 
