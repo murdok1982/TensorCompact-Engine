@@ -355,7 +355,7 @@ def quantize(
             node = container
             parts = layer_name.split(".")
             for part in parts[:-1]:
-                child = getattr(node, part, None)
+                child = node._modules.get(part)
                 if child is None:
                     child = torch.nn.Module()
                     node.add_module(part, child)
