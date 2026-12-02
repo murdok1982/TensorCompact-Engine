@@ -176,10 +176,15 @@ def load_config(path: Path, schema: type[BaseModel]) -> BaseModel:
         raise ConfigValidationError(f"{path} must contain a mapping at the top level")
     try:
         return schema.model_validate(raw)
-    except Exception as exc:
+    except ValidationError as exc:
+        pointers = []
+        for error in exc.errors():
+            location = "/".join(str(part) for part in error["loc"])
+            pointers.append(f"/{location}" if location else "/")
         raise ConfigValidationError(
-            f"invalid configuration in {path}: {exc}",
-            context={"path": str(path)},
+            f"invalid configuration in {path}: pointer(s) {', '.join(pointers)}: {exc}",
+            hint="Fix the named JSON pointer; unknown keys are rejected.",
+            context={"path": str(path), "pointers": pointers},
         ) from exc
 
 
