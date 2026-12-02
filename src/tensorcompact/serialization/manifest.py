@@ -27,7 +27,7 @@ class TensorFile(_Model):
 
 
 class LayerRecord(_Model):
-    kind: Literal["mpo", "dense"]
+    kind: Literal["mpo", "dense", "quantized"]
     tensors: list[str] = Field(min_length=1)
     in_features: int = Field(ge=1)
     out_features: int = Field(ge=1)
