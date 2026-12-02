@@ -235,6 +235,7 @@ def serve(
         "token": token,
         "model_id": payload_id(loaded),
         "generate": generate,
+        "semaphore": threading.BoundedSemaphore(MAX_CONCURRENT_REQUESTS),
     }
     server = ThreadingHTTPServer((host, port), _make_handler(payload))
     try:
@@ -273,6 +274,7 @@ def serve_in_thread(
         "token": token,
         "model_id": artifact.name,
         "generate": generate,
+        "semaphore": threading.BoundedSemaphore(MAX_CONCURRENT_REQUESTS),
     }
     server = ThreadingHTTPServer(("127.0.0.1", port), _make_handler(payload))
     thread = threading.Thread(target=server.serve_forever, daemon=True)
