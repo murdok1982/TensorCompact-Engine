@@ -77,8 +77,11 @@ all = ["tensorcompact-engine[hf,gpu,bnb,reference,dev,docs]"]
 tensorcompact = "tensorcompact.cli:app"
 
 [project.urls]
-Documentation = "https://github.com/tensorcompact/tensorcompact-engine#readme"
-Issues = "https://github.com/tensorcompact/tensorcompact-engine/issues"
+Documentation = "https://github.com/murdok1982/TensorCompact-Engine#readme"
+Issues = "https://github.com/murdok1982/TensorCompact-Engine/issues"
+Source = "https://github.com/murdok1982/TensorCompact-Engine"
+Changelog = "https://github.com/murdok1982/TensorCompact-Engine/blob/main/CHANGELOG.md"
+Security = "https://github.com/murdok1982/TensorCompact-Engine/blob/main/SECURITY.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tensorcompact"]
