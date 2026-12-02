@@ -201,7 +201,7 @@ def build_generator(
 
 
 def serve(
-    artifact: Path,
+    artifact: Any,
     *,
     base_model: Path | None = None,
     host: str = "127.0.0.1",
@@ -216,8 +216,6 @@ def serve(
     base model is mandatory: serving without it would answer every request with
     ``no_model_loaded``. Fail closed with an actionable error instead.
     """
-    from tensorcompact.serialization.loader import load_compressed_model
-
     if host not in LOOPBACK_HOSTS and not (allow_remote and token):
         raise ConfigValidationError(
             "refusing to bind a non-loopback address without allow_remote and a token",
@@ -229,7 +227,7 @@ def serve(
             "norms or the output head",
             hint="Pass the same local model directory that was compressed.",
         )
-    loaded = load_compressed_model(artifact)
+    loaded = artifact
     generate, runtime = build_generator(loaded, base_model, device=device)
     payload: dict[str, Any] = {
         "token": token,
@@ -256,7 +254,7 @@ def payload_id(loaded: Any) -> str:
 
 
 def serve_in_thread(
-    artifact: Path,
+    artifact: Any,
     *,
     base_model: Path | None = None,
     generate: GenerateFn | None = None,
@@ -272,7 +270,7 @@ def serve_in_thread(
         generate, _runtime = build_generator(artifact, base_model)
     payload: dict[str, Any] = {
         "token": token,
-        "model_id": artifact.name,
+        "model_id": payload_id(artifact),
         "generate": generate,
         "semaphore": threading.BoundedSemaphore(MAX_CONCURRENT_REQUESTS),
     }
