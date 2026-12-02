@@ -506,7 +506,14 @@ def serve(
                 "refusing to bind a non-loopback address without --allow-remote and --token",
                 hint="Use 127.0.0.1, or pass both --allow-remote and --token.",
             )
-        serve_fn(model, base_model=base_model, host=host, port=port, token=token)
+        serve_fn(
+            model,
+            base_model=base_model,
+            host=host,
+            port=port,
+            token=token,
+            allow_remote=allow_remote,
+        )
 
     _guard(run)
     typer.echo(render_empty("server stopped", "tensorcompact doctor"))
