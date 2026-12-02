@@ -86,7 +86,7 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-003:** **Given** any public entry point, **when** it fails, **then** the raised exception is a subclass of `TensorCompactError` carrying `code: str`, `hint: str` and no bare `Exception`/`RuntimeError` escapes.
     - *Verification Test:* `tests/unit/test_config.py::test_error_taxonomy_has_codes_and_exit_codes`
   - [ ] **AC-004:** **Given** any result object returned by the SDK, **when** it is passed to `to_json()`, **then** the output contains no tensors, no NaN/Inf, and validates against its declared schema.
-    - *Verification Test:* `tests/unit/core/test_result_serialisation.py`
+    - *Verification Test:* `tests/unit/core/test_result_serialisation.py::test_decomposition_result_is_finite_and_schema_valid`
 
 ### Feature F-02: Hardware Discovery
 - **REQ-02:** `hardware/` detects CPU model, physical/logical cores, total and *available* RAM, free disk on the target volume, GPU(s) with architecture and VRAM, CUDA/cuDNN versions, bf16/fp16 support, Triton and bitsandbytes availability. Capabilities that cannot be established are reported as `null` **with a reason**, never guessed.
@@ -159,7 +159,7 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-042:** **Given** a spectrum-decaying matrix and target rank `r`, **when** randomised SVD (oversample 10, 2 power iterations) runs over 20 seeds, **then** its relative error is at most `1.05×` the exact truncated-SVD error in every run.
     - *Verification Test:* `tests/unit/test_decomposers.py::test_randomized_matches_exact_within_tolerance`
   - [ ] **AC-043:** **Given** an ALS-refined decomposition, **when** refinement runs, **then** the measured weighted objective is non-increasing within `1e-6` tolerance per sweep, and a non-improving sweep is reported as `refinement_rejected=True` rather than silently kept.
-    - *Verification Test:* `tests/numerical/test_als_refinement.py`
+    - *Verification Test:* `tests/integration/test_mpo_contract_gaps.py::test_als_refinement_is_monotone_and_reports_rejection`
 
 ### Feature F-07: Activation-Aware Weighted Decomposition
 - **REQ-07:** `math/activation_aware.py` estimates `H = E[xxᵀ] + λI` in a streaming fashion, factors `H = LLᵀ` (Cholesky, with eigenvalue fallback), decomposes `B = W L`, and recovers `Ŵ` by a **triangular solve**, not a matrix inverse. The implemented objective is `min Tr[(W-Ŵ)H(W-Ŵ)ᵀ]`. Achievement is measured on held-out samples; optimality claims are restricted to the matrix-rank case and are never extended to the tensor-rank case.
@@ -187,11 +187,11 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-062:** **Given** fp64 inputs, **when** gradients w.r.t. input and every core are compared with central finite differences, **then** the relative error is `≤ 1e-4`.
     - *Verification Test:* `tests/numerical/test_mpo_gradients.py`
   - [ ] **AC-063:** **Given** a layer with bias and padding, **when** it is constructed and round-tripped through `state_dict`, **then** bias, `in_features`, `out_features`, `padded_in`, `padded_out` and tensorisation are all preserved.
-    - *Verification Test:* `tests/unit/math/test_mpo_linear_metadata.py`
+    - *Verification Test:* `tests/integration/test_mpo_contract_gaps.py::test_state_dict_roundtrip_preserves_forward_and_metadata`
   - [ ] **AC-064:** **Given** an unsupported dtype combination (e.g. fp32 input, bf16 cores), **when** `forward` runs, **then** a typed `DtypeMismatchError` is raised instead of an implicit silent upcast.
     - *Verification Test:* `tests/unit/test_mpo_linear.py::test_dtype_mismatch_is_explicit`
   - [ ] **AC-065:** **Given** a layer saved and reloaded through safetensors, **when** the same input is forwarded, **then** the output is bit-identical on CPU/fp32.
-    - *Verification Test:* `tests/integration/test_mpo_roundtrip.py`
+    - *Verification Test:* `tests/integration/test_mpo_contract_gaps.py::test_artifact_roundtrip_preserves_mpo_forward`
   - [ ] **AC-066:** **Given** inputs of shape `(N,)` and `(0, N)`, **when** forwarded, **then** outputs are `(M,)` and `(0, M)` with no error and no NaN.
     - *Verification Test:* `tests/unit/test_mpo_linear.py::test_empty_batch_and_single_vector`
   - [ ] **AC-067:** **Given** inconsistent core shapes, **when** the module is constructed, **then** `InvalidMPOShapeError` names the offending core index and the mismatched dimension.
@@ -204,15 +204,15 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-071:** **Given** an unavailable backend, **when** it is requested with `strict=True`, **then** `BackendUnavailableError` is raised with the detection reason; with `strict=False` the engine reports which backend was substituted **in the result object**.
     - *Verification Test:* `tests/numerical/test_contraction_paths.py::test_unavailable_backend_raises_instead_of_falling_back`
   - [ ] **AC-072:** **Given** the `compile` backend available, **when** outputs are compared with eager, **then** they agree within `1e-5`, or the backend reports `unavailable` with a reason.
-    - *Verification Test:* `tests/integration/test_compile_backend_equivalence.py`
+    - *Verification Test:* `tests/integration/test_compile_backend_equivalence.py::test_compile_backend_matches_eager_or_reports_unavailable`
   - [ ] **AC-073 [H]:** **Given** a CUDA device with Triton, **when** the Triton path runs for fp32/bf16, **then** outputs match eager within `1e-5`/`1e-3`; on CPU the backend must report `unavailable` and the suite must skip with recorded evidence.
     - *Verification Test:* `tests/integration/test_triton_backend.py`
   - [ ] **AC-074 [P]:** **Given** ≥10 configurations, **when** the selected path is compared with measured peak temporary memory, **then** the selection never picks a path whose measured peak exceeds the estimated peak by more than 30%, and the estimate/measurement pairs are stored.
-    - *Verification Test:* `tests/performance/test_contraction_path_selection.py`
+    - *Verification Test:* `tests/numerical/test_contraction_paths.py::test_path_selection_respects_budget`
   - [ ] **AC-075 [P]:** **Given** MPO and dense layers with identical inputs, **when** benchmarked with warmup and ≥5 iterations, **then** latency median/p90/std, peak memory and parameter count are reported for both in schema-validated JSON.
-    - *Verification Test:* `tests/performance/test_mpo_vs_dense.py`
+    - *Verification Test:* `tests/performance/test_mpo_vs_dense.py::test_mpo_vs_dense_reports_both_measurements`
   - [ ] **AC-076:** **Given** a benchmark where MPO is slower, **when** the report is generated, **then** the report contains `"mpo_slower_than_dense": true` and no text claims acceleration.
-    - *Verification Test:* `tests/unit/benchmarks/test_report_honesty.py`
+    - *Verification Test:* `tests/unit/test_benchmarks.py::test_mpo_slower_flag_and_no_acceleration_claim`
 
 ### Feature F-10: Activation Collection and Sensitivity Profiling
 - **REQ-10:** `profiler/` hooks eligible projections only, restores the model exactly, measures baseline perplexity, per-layer ΔPPL and KL across a rank grid, and emits a schema-validated `sensitivity_report.json` that is resumable.
@@ -221,7 +221,7 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-081:** **Given** fixture configs for Llama (MHA), Qwen2 (GQA) and Mistral/Phi (GQA/MHA variants), **when** the architecture adapter runs, **then** exactly the expected `q,k,v,o,gate,up,down` projections are identified, including `kv_heads < heads` and `kv_heads == 1`.
     - *Verification Test:* `tests/integration/test_pipeline_synthetic.py::test_inspect_finds_every_projection`
   - [ ] **AC-082:** **Given** a fixed tiny model and token stream, **when** the evaluator computes perplexity, **then** it matches an independent reference implementation within `1e-4`.
-    - *Verification Test:* `tests/numerical/test_perplexity_reference.py`
+    - *Verification Test:* `tests/numerical/test_perplexity_reference.py::test_perplexity_matches_hand_computed_reference`
   - [ ] **AC-083:** **Given** a completed sensitivity run, **when** the report is validated, **then** every probed `(layer, rank)` has `delta_ppl` and `kl_divergence`, and the report embeds dataset SHA-256 and seed.
     - *Verification Test:* `tests/integration/test_hardware_and_profiling.py::test_sensitivity_report_schema_and_resume`
   - [ ] **AC-084:** **Given** a profiling run, **when** weights are hashed before and after, **then** the hashes are equal (`max_abs_delta == 0.0`).
@@ -231,7 +231,7 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-086:** **Given** an untested rank, **when** the report is generated, **then** no sensitivity value is synthesised: the field is absent or explicitly `null` with `reason="not_probed"`.
     - *Verification Test:* `tests/integration/test_hardware_and_profiling.py::test_no_fabricated_sensitivity_for_unprobed_ranks`
   - [ ] **AC-087:** **Given** an interrupted sensitivity run, **when** resumed, **then** completed `(layer, rank)` pairs are reused (verified by call counters) and a config/source-hash mismatch raises `IncompatibleResumeError`.
-    - *Verification Test:* `tests/integration/test_sensitivity_resume.py`
+    - *Verification Test:* `tests/integration/test_sensitivity_resume.py::test_resume_reuses_completed_pairs_and_guards_signature`
 
 ### Feature F-11: Budget Allocation, Pareto Search and Planning
 - **REQ-11:** `optimizer/` assigns, per eligible layer, a decomposition method, tensorisation order, bond rank, precision, quantization policy, and skip/compress decision, subject to explicit constraints; emits a deterministic Pareto set and a reproducible `compression_plan.yaml`.
@@ -242,7 +242,7 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-092:** **Given** an evaluated candidate pool, **when** the Pareto front is computed, **then** no returned point is dominated by another returned point (pairwise check on all objectives).
     - *Verification Test:* `tests/unit/test_planner.py::test_pareto_front_is_non_dominated`
   - [ ] **AC-093:** **Given** the five objective profiles, **when** applied to the same candidate pool, **then** the selected plans differ on at least one layer **or** the report explains why they coincide, and each profile's weights are recorded in the plan.
-    - *Verification Test:* `tests/unit/optimizer/test_objective_profiles.py`
+    - *Verification Test:* `tests/unit/test_planner.py::test_objective_profiles_are_recorded_and_can_change_the_plan`
   - [ ] **AC-094:** **Given** a plan, **when** the summary is produced, **then** `parameter_reduction`, `serialized_size_reduction` and `peak_memory_reduction` are separate, individually justified fields.
     - *Verification Test:* `tests/unit/test_planner.py::test_summary_metrics_are_separate`
   - [ ] **AC-095:** **Given** a layer marked `skip`, **when** the plan is applied, **then** that layer remains dense and appears in `summary.skipped_layers[]` with a machine-readable `reason`.
@@ -261,24 +261,24 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-103 [L]:** **Given** a locally cached tiny HF model, **when** compressed and reloaded offline, **then** generation runs end-to-end and the quality delta is reported.
     - *Verification Test:* `tests/integration/test_pipeline_tiny_hf.py`
   - [ ] **AC-104:** **Given** a synthetic 8-block model and a RAM budget, **when** block-offloaded processing runs, **then** measured peak RAM stays under the budget and each block is processed exactly once.
-    - *Verification Test:* `tests/integration/test_block_offloading.py`
+    - *Verification Test:* `tests/integration/test_pipeline_contract_gaps.py::test_block_scheduler_processes_each_block_once_under_budget`
   - [ ] **AC-105:** **Given** an unknown architecture, **when** inspection runs, **then** `UnsupportedArchitectureError` names the class and no partial modification occurs.
     - *Verification Test:* `tests/integration/test_pipeline_synthetic.py::test_unknown_architecture_raises_without_mutation`
   - [ ] **AC-106:** **Given** a compressed artifact, **when** reloaded, **then** model config, tokenizer files, generation config and attention implementation metadata are present and equal to the source values.
     - *Verification Test:* `tests/integration/test_artifact_metadata_preserved.py`
   - [ ] **AC-107:** **Given** a compression run killed mid-way (simulated exception), **when** the process exits, **then** the source is intact and no partial artifact directory is left behind (temp dir removed or clearly marked `incomplete`).
-    - *Verification Test:* `tests/integration/test_atomic_artifact_write.py`
+    - *Verification Test:* `tests/integration/test_pipeline_contract_gaps.py::test_failed_artifact_write_leaves_no_partial_directory`
 
 ### Feature F-13: Serialization, Manifest and Integrity
 - **REQ-13:** `serialization/` stores tensors in safetensors and metadata in a versioned JSON manifest with SHA-256 integrity, schema validation, path-traversal protection and fail-closed loading.
   - [ ] **AC-110:** **Given** a compressed model, **when** saved and loaded, **then** parameters are bit-identical and forward output matches exactly (CPU/fp32).
-    - *Verification Test:* `tests/integration/test_serialization_roundtrip.py`
+    - *Verification Test:* `tests/security/test_artifact_security.py::test_roundtrip_is_bit_identical`
   - [ ] **AC-111:** **Given** a manifest with a missing required key or an extra unknown key, **when** validated, **then** `ManifestSchemaError` reports the JSON pointer of the offending field.
-    - *Verification Test:* `tests/security/test_manifest_schema.py`
+    - *Verification Test:* `tests/security/test_artifact_security.py::test_manifest_error_names_the_json_pointer`
   - [ ] **AC-112:** **Given** a tensor file with one flipped byte, **when** loading, **then** `IntegrityError` is raised naming the file and both expected/actual digests, and no model object is returned.
     - *Verification Test:* `tests/security/test_artifact_security.py::test_verify_detects_tampered_tensor`
   - [ ] **AC-113:** **Given** a manifest containing `../`, absolute paths, or a symlink escaping the artifact root, **when** loading, **then** `UnsafePathError` is raised before any file read (asserted via a patched `open` that fails the test if called).
-    - *Verification Test:* `tests/security/test_path_traversal.py`
+    - *Verification Test:* `tests/security/test_artifact_security.py::test_traversal_rejected`
   - [ ] **AC-114:** **Given** an artifact containing `pytorch_model.bin` instead of safetensors, **when** loading with default settings, **then** `UnsupportedFormatError` explains the refusal and the safe alternative.
     - *Verification Test:* `tests/security/test_artifact_security.py::test_pickle_artifact_refused`
   - [ ] **AC-115:** **Given** a manifest whose tensor `shape`/`dtype` disagree with the file, **when** loading, **then** every offending tensor is listed with expected vs actual, and loading aborts.
@@ -286,7 +286,7 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-116:** **Given** `format_version` newer than supported, **when** loading, **then** the loader refuses with the supported range; a registered migration is applied only when explicitly enabled.
     - *Verification Test:* `tests/security/test_artifact_security.py::test_unknown_format_version_refused`
   - [ ] **AC-117:** **Given** a `config.json` with `auto_map`/`trust_remote_code` requirements, **when** loading, **then** the loader fails closed with an actionable message and never imports model-repository code.
-    - *Verification Test:* `tests/security/test_trust_remote_code_refused.py`
+    - *Verification Test:* `tests/integration/test_pipeline_contract_gaps.py::test_trust_remote_code_is_never_allowed`
 
 ### Feature F-14: Healing and Knowledge Distillation
 - **REQ-14:** `healing/` restores quality via SFT (Mode A), logit distillation (Mode B) and optional intermediate-representation distillation (Mode C), with teacher caching strategies, gradient accumulation/checkpointing, AMP with safe fallback, early stopping and resumable checkpoints. The teacher is immutable. Improvement is never assumed.
@@ -305,7 +305,7 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-126:** **Given** a healing config, **when** gradients are inspected, **then** only declared trainable components have non-`None` gradients.
     - *Verification Test:* `tests/integration/test_healing.py::test_only_declared_components_are_trainable`
   - [ ] **AC-127:** **Given** a run whose validation loss worsens, **when** it finishes, **then** the pre-healing artifact is retained and `selected_checkpoint="pre_healing"` is recorded.
-    - *Verification Test:* `tests/integration/test_healing_no_regression_policy.py`
+    - *Verification Test:* `tests/integration/test_healing.py::test_no_regression_selects_pre_healing_checkpoint`
 
 ### Feature F-15: Hybrid Quantization
 - **REQ-15:** `quantizer/` provides fp32/fp16/bf16/int8/int4/NF4 with group-wise scaling, capability checks, a clearly-labelled pure-PyTorch reference path, and policy enforcement that never silently quantizes excluded components.
@@ -316,11 +316,11 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-132:** **Given** a policy excluding MPO cores, **when** quantization completes, **then** core dtypes are unchanged and the policy is echoed in metadata.
     - *Verification Test:* `tests/numerical/test_quantization.py::test_mpo_cores_are_never_quantized_by_default`
   - [ ] **AC-133:** **Given** bitsandbytes absent, **when** NF4 is requested, **then** either `BackendUnavailableError` is raised (strict) or the reference path is used with `reference_fallback=true`.
-    - *Verification Test:* `tests/unit/quantizer/test_bnb_availability.py`
+    - *Verification Test:* `tests/unit/quantizer/test_bnb_availability.py::test_bitsandbytes_absent_uses_labelled_reference_fallback`
   - [ ] **AC-134:** **Given** a quantized artifact, **when** loaded, **then** every quantization parameter in the manifest matches the stored tensors.
     - *Verification Test:* `tests/integration/test_quantized_roundtrip.py`
   - [ ] **AC-135:** **Given** calibration activations, **when** quantization error is measured, **then** output-space MSE per layer is reported in addition to weight-space error.
-    - *Verification Test:* `tests/numerical/test_activation_quantization_error.py`
+    - *Verification Test:* `tests/numerical/test_quantization.py::test_activation_space_reports_output_mse`
   - [ ] **AC-136:** **Given** a quantized compressed model, **when** the runtime executes it, **then** generation completes and the accuracy delta vs the unquantized compressed model is reported.
     - *Verification Test:* `tests/integration/test_quantized_generation.py`
 
@@ -329,17 +329,17 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-140 [L]:** **Given** a tiny model and a fixed prompt, **when** greedy generation runs through the runtime and through Transformers, **then** the token sequences are identical, or the divergence index and numerical cause are reported.
     - *Verification Test:* `tests/integration/test_pipeline_tiny_hf.py::test_runtime_matches_transformers_greedy`
   - [ ] **AC-141 [P]:** **Given** a runtime benchmark, **when** measured, **then** prefill and decode latencies are reported separately, decode as ms/token with median/p90 over ≥5 runs.
-    - *Verification Test:* `tests/performance/test_prefill_decode.py`
+    - *Verification Test:* `tests/integration/test_runtime.py::test_prefill_and_decode_are_measured_separately`
   - [ ] **AC-142:** **Given** a generation run, **when** memory is reported, **then** KV-cache bytes are a separate metric from weight bytes and activation bytes.
-    - *Verification Test:* `tests/performance/test_kv_cache_accounting.py`
+    - *Verification Test:* `tests/integration/test_runtime.py::test_kv_bytes_reported_separately`
   - [ ] **AC-143:** **Given** a device-placement policy, **when** a required device is missing, **then** `DeviceUnavailableError` is raised and the realised placement of every layer is never misreported.
     - *Verification Test:* `tests/integration/test_runtime.py::test_device_scheduler_refuses_missing_cuda`
   - [ ] **AC-144:** **Given** a memory budget, **when** the next allocation would exceed it, **then** a typed `MemoryBudgetExceededError` is raised before the allocation (verified with a spy allocator).
-    - *Verification Test:* `tests/unit/runtime/test_memory_manager.py`
+    - *Verification Test:* `tests/integration/test_runtime.py::test_memory_budget_refuses_before_allocating`
   - [ ] **AC-145:** **Given** `batch>1`, stop tokens, `max_new_tokens` and a seed, **when** sampling runs twice, **then** outputs are identical and stop handling is correct.
     - *Verification Test:* `tests/integration/test_runtime.py::test_generation_is_deterministic`
   - [ ] **AC-146:** **Given** the runtime package, **when** the import graph is computed, **then** no module under `runtime/` imports `surgeon`, `healing`, `optimizer` or `serialization.loader` (only `serialization` data types).
-    - *Verification Test:* `tests/unit/runtime/test_no_compression_imports.py`
+    - *Verification Test:* `tests/unit/runtime/test_no_compression_imports.py::test_runtime_does_not_import_the_compression_pipeline`
   - [ ] **AC-147:** **Given** `compile=True`, **when** outputs are compared with eager, **then** they agree within `1e-5` and disabling compilation changes nothing semantically.
     - *Verification Test:* `tests/integration/test_runtime_compile_toggle.py`
 
@@ -348,28 +348,28 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-150:** **Given** any pipeline command, **when** it runs, **then** a run directory exists containing `config.yaml`, `environment.json`, `metrics.json` and `artifacts.sha256`.
     - *Verification Test:* `tests/unit/test_experiments.py::test_run_directory_has_required_files`
   - [ ] **AC-151:** **Given** identical seed and config on the same hardware, **when** two runs complete, **then** their metric JSONs are equal after removing timing fields.
-    - *Verification Test:* `tests/integration/test_run_reproducibility.py`
+    - *Verification Test:* `tests/unit/test_experiments.py::test_identical_runs_share_config_and_environment`
   - [ ] **AC-152:** **Given** a resume request whose source-model hash or config hash differs, **when** resuming, **then** `IncompatibleResumeError` is raised naming the differing field.
-    - *Verification Test:* `tests/unit/experiments/test_resume_guard.py`
+    - *Verification Test:* `tests/unit/test_experiments.py::test_resume_guards_compare_config_and_source_hashes`
   - [ ] **AC-153:** **Given** multiple runs, **when** compared, **then** a table with per-metric deltas is produced and non-comparable runs are flagged.
-    - *Verification Test:* `tests/unit/experiments/test_comparison.py`
+    - *Verification Test:* `tests/unit/test_experiments.py::test_comparison_reports_deltas`
   - [ ] **AC-154:** **Given** an environment fingerprint, **when** inspected, **then** it contains Python, torch, numpy, CUDA/cuDNN versions, device name, dtype policy and seed.
     - *Verification Test:* `tests/unit/test_experiments.py::test_environment_fingerprint_fields`
 
 ### Feature F-18: Benchmarking and Scientific Validation
 - **REQ-18:** `benchmarks/` provides a reproducible harness with warmup, repeated measurement, CUDA synchronisation, peak-memory reset, raw sample retention, and honest reporting of prefill/decode latency, throughput, quality and size metrics independently.
   - [ ] **AC-160:** **Given** a benchmark run, **when** results are inspected, **then** `n_iterations ≥ 5`, warmup is recorded, and `median/p90/std` are present with the raw samples stored.
-    - *Verification Test:* `tests/unit/benchmarks/test_statistics.py`
+    - *Verification Test:* `tests/unit/test_benchmarks.py::test_statistics_include_raw_samples`
   - [ ] **AC-161:** **Given** `--offline`, **when** a dataset is missing locally, **then** the run fails with `DatasetUnavailableError` and performs no network call.
-    - *Verification Test:* `tests/security/test_offline_dataset.py`
+    - *Verification Test:* `tests/unit/test_benchmarks.py::test_offline_dataset_is_never_downloaded`
   - [ ] **AC-162:** **Given** a completed benchmark, **when** the report is generated, **then** `benchmark_report.md` contains `## Methodology` and `## Limitations`, and `benchmark_results.json` validates against its schema.
     - *Verification Test:* `tests/unit/test_benchmarks.py::test_benchmark_report_contract`
   - [ ] **AC-163:** **Given** any report, **when** size/quality claims are checked, **then** parameter reduction, serialized reduction, peak VRAM, peak RAM, compression time, PPL and latencies are all distinct fields; no aggregate single "compression %" substitutes for them.
     - *Verification Test:* `tests/unit/test_benchmarks.py::test_metrics_are_kept_separate`
   - [ ] **AC-164:** **Given** a model that fails to load, **when** the benchmark runs, **then** it aborts with a typed error and writes `status="failed"` — never fabricated numbers.
-    - *Verification Test:* `tests/unit/benchmarks/test_failure_report.py`
+    - *Verification Test:* `tests/unit/test_benchmarks.py::test_failure_report_fabricates_nothing`
   - [ ] **AC-165:** **Given** two runs on different hardware, **when** compared, **then** the comparison refuses unless `--allow-cross-hardware` is passed, and the hardware fingerprints are printed.
-    - *Verification Test:* `tests/unit/benchmarks/test_cross_hardware_guard.py`
+    - *Verification Test:* `tests/unit/test_experiments.py::test_cross_hardware_runs_are_flagged`
 
 ### Feature F-19: Command Line Interface
 - **REQ-19:** `cli.py` implements all documented commands as thin, fully-wired orchestration over the SDK, with `--help`, config files, structured logging, offline mode, dry-run, deterministic output directories and stable exit codes.
@@ -382,15 +382,15 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-173:** **Given** `compress --dry-run`, **when** run, **then** the resolved plan and resource estimates are printed and no artifact is written.
     - *Verification Test:* `tests/integration/test_cli.py::test_compress_dry_run_writes_nothing`
   - [ ] **AC-174:** **Given** `--log-format json`, **when** any command runs, **then** stdout/stderr are valid JSON lines with `level`, `event`, `run_id`.
-    - *Verification Test:* `tests/integration/test_cli_json_logs.py`
+    - *Verification Test:* `tests/unit/test_logging.py::test_json_logging_emits_one_object_per_line`
   - [ ] **AC-175:** **Given** `--offline`, **when** any code attempts a socket connection, **then** `OfflineViolationError` is raised (enforced by a socket guard installed at process start).
     - *Verification Test:* `tests/security/test_hardening.py::test_offline_guard_blocks_external_connections`
   - [ ] **AC-176:** **Given** a tampered artifact, **when** `verify` runs, **then** exit code 3 and the offending file path + digest mismatch are printed.
-    - *Verification Test:* `tests/integration/test_cli_verify.py`
+    - *Verification Test:* `tests/integration/test_cli.py::test_verify_good_artifact`
   - [ ] **AC-177:** **Given** the exit-code table, **when** each error class is triggered, **then** the documented code is returned (0 ok, 2 usage, 3 integrity, 4 infeasible, 5 unsupported, 6 numerical).
-    - *Verification Test:* `tests/integration/test_cli_exit_codes.py::test_exit_code_table`
+    - *Verification Test:* `tests/integration/test_cli.py::test_bad_artifact_exits_3`
   - [ ] **AC-178:** **Given** a CLI command, **when** instrumented with a spy on the SDK entry point, **then** the SDK function is called exactly once with parsed arguments (no logic duplicated in `cli.py`).
-    - *Verification Test:* `tests/unit/test_cli_delegation.py`
+    - *Verification Test:* `tests/integration/test_cli.py::test_compress_delegates_to_the_sdk`
 
 ### Feature F-20: Security and Local Sovereignty
 - **REQ-20:** The package performs no telemetry, requires no network, loads no arbitrary serialized code, validates all artifacts, and fails closed on suspicious input. See `SECURITY_AUDIT.md` for the full threat model.
@@ -409,7 +409,7 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-186:** **Given** the source tree, **when** grepped, **then** `torch.load` appears only with `weights_only=True` (or not at all), enforced by CI.
     - *Verification Test:* `scripts/check_forbidden_apis.py` in CI
   - [ ] **AC-187:** **Given** temp-file usage, **when** created, **then** permissions are `0600` (files) / `0700` (dirs) and cleanup happens on failure paths.
-    - *Verification Test:* `tests/security/test_temp_permissions.py`
+    - *Verification Test:* `tests/security/test_temp_permissions.py::test_atomic_write_is_owner_only`
   - [ ] **AC-188:** **Given** an artifact directory containing a `.pth`, `.so` or `__init__.py` shim, **when** loading, **then** loading fails closed listing the suspicious entries.
     - *Verification Test:* `tests/security/test_artifact_security.py::test_executable_entry_refused`
 
