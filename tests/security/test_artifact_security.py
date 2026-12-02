@@ -147,3 +147,33 @@ def test_unknown_format_version_refused(compressed_artifact) -> None:  # type: i
 
     with pytest.raises((FormatVersionError, ManifestSchemaError)):
         _read_manifest(artifact)
+
+
+def _dense_layer(data: dict) -> str:
+    for name, record in data["layers"].items():
+        if record["kind"] == "dense":
+            return name
+    raise AssertionError("fixture has no dense layer")
+
+
+@pytest.mark.security
+def test_oversized_declared_dimensions_rejected_before_allocation(  # type: ignore[no-untyped-def]
+    compressed_artifact,
+) -> None:
+    """VULN-004: a 16x16 weight cannot declare itself 60 000x60 000."""
+    artifact, _ = compressed_artifact
+    manifest_path = artifact / "manifest.json"
+    data = json.loads(manifest_path.read_text())
+    name = _dense_layer(data)
+    data["layers"][name]["in_features"] = 60_000
+    data["layers"][name]["out_features"] = 60_000
+    data["tensor_shapes"].pop(f"{name}.weight", None)
+    manifest_path.write_text(json.dumps(data))
+
+    with pytest.raises(ManifestSchemaError) as excinfo:
+        load_compressed_model(artifact, verify=False)
+    assert "disagree" in str(excinfo.value).lower()
+    problems = excinfo.value.context.get("problems", [])
+    assert any("budget" in str(problem) or "weight shape" in str(problem) for problem in problems)
+
+
