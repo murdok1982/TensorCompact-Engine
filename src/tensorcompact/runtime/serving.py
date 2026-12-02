@@ -1,24 +1,33 @@
-"""Loopback-only local serving (no cloud, no telemetry).
+"""Loopback-only local serving with genuine generation (no cloud, no telemetry).
 
 Deliberately minimal and dependency-free: stdlib ``http.server``, a bearer token
 when bound to a non-loopback interface, request-size limits and one JSON
-endpoint. This is a local convenience server, not a multi-tenant API.
+endpoint. The endpoint performs real autoregressive inference on the loaded
+artifact grafted onto its base model; it never returns a fabricated response.
+This is a local convenience server, not a multi-tenant API.
 """
 
 from __future__ import annotations
 
 import json
 import threading
+from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+from tensorcompact.core.errors import ConfigValidationError
+
 MAX_BODY_BYTES = 64 * 1024
+MAX_NEW_TOKENS_LIMIT = 512
+DEFAULT_MAX_NEW_TOKENS = 16
+
+GenerateFn = Callable[[list[int], int], list[int]]
 
 
 def _make_handler(state: dict[str, Any]) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
-        server_version = "TensorCompactLocal/0.1"
+        server_version = "TensorCompactLocal/0.2"
         protocol_version = "HTTP/1.1"
 
         def _authorised(self) -> bool:
@@ -50,29 +59,60 @@ def _make_handler(state: dict[str, Any]) -> type[BaseHTTPRequestHandler]:
             if self.path != "/generate":
                 self._send(404, {"error": "not_found"})
                 return
-            length = int(self.headers.get("Content-Length", "0"))
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                self._send(400, {"error": "invalid_content_length"})
+                return
+            if length <= 0:
+                self._send(400, {"error": "empty_body"})
+                return
             if length > MAX_BODY_BYTES:
                 self._send(413, {"error": "body_too_large", "limit": MAX_BODY_BYTES})
                 return
             try:
-                request = json.loads(self.rfile.read(length) or b"{}")
-            except json.JSONDecodeError:
+                request = json.loads(self.rfile.read(length))
+            except (json.JSONDecodeError, UnicodeDecodeError):
                 self._send(400, {"error": "invalid_json"})
+                return
+            if not isinstance(request, dict):
+                self._send(422, {"error": "body must be a JSON object"})
                 return
             prompts = request.get("input_ids")
             if not isinstance(prompts, list) or not prompts:
                 self._send(422, {"error": "input_ids must be a non-empty list of token ids"})
+                return
+            if not all(isinstance(token, int) and token >= 0 for token in prompts):
+                self._send(422, {"error": "input_ids must contain non-negative integers"})
+                return
+            max_new_tokens = request.get("max_new_tokens", DEFAULT_MAX_NEW_TOKENS)
+            if (
+                not isinstance(max_new_tokens, int)
+                or isinstance(max_new_tokens, bool)
+                or not 1 <= max_new_tokens <= MAX_NEW_TOKENS_LIMIT
+            ):
+                self._send(
+                    422,
+                    {"error": f"max_new_tokens must be an integer in [1, {MAX_NEW_TOKENS_LIMIT}]"},
+                )
                 return
             generate = state.get("generate")
             if generate is None:
                 self._send(503, {"error": "no_model_loaded"})
                 return
             try:
-                output = generate([int(t) for t in prompts])
+                output = generate([int(token) for token in prompts], max_new_tokens)
             except Exception as exc:  # pragma: no cover - defensive
                 self._send(500, {"error": "generation_failed", "detail": type(exc).__name__})
                 return
-            self._send(200, {"output_ids": output})
+            self._send(
+                200,
+                {
+                    "output_ids": output,
+                    "prompt_tokens": len(prompts),
+                    "generated_tokens": len(output) - len(prompts),
+                },
+            )
 
         def log_message(self, *_args: Any) -> None:
             return  # structured logging is the CLI's job, not the stdlib server's
@@ -80,22 +120,64 @@ def _make_handler(state: dict[str, Any]) -> type[BaseHTTPRequestHandler]:
     return Handler
 
 
+def build_generator(
+    artifact: Any,
+    base_model: Path,
+    *,
+    device: str = "cpu",
+    default_max_new_tokens: int = DEFAULT_MAX_NEW_TOKENS,
+) -> tuple[GenerateFn, Any]:
+    """Load the artifact, graft it onto ``base_model`` and return a generator.
+
+    ``artifact`` may be a path or an already-validated ``LoadedModel`` so the
+    caller does not load the same artifact twice. Returns ``(generate, runtime)``
+    where ``generate(token_ids, n)`` appends ``n`` greedily decoded tokens.
+    """
+    from tensorcompact.core.config import GenerationConfig
+    from tensorcompact.integrations.transformers_adapter import load_local_model
+    from tensorcompact.runtime.execution_engine import build_runtime_model
+    from tensorcompact.runtime.generation_engine import generate as generate_tokens
+
+    base, _tokenizer, _config = load_local_model(base_model, device=device)
+    runtime = build_runtime_model(artifact, base, device=device)
+
+    def generate(token_ids: list[int], max_new_tokens: int = default_max_new_tokens) -> list[int]:
+        config = GenerationConfig(max_new_tokens=max_new_tokens, greedy=True)
+        output = generate_tokens(runtime.model, [token_ids], config)
+        return list(output.sequences[0])
+
+    return generate, runtime
+
+
 def serve(
     artifact: Path,
     *,
+    base_model: Path | None = None,
     host: str = "127.0.0.1",
     port: int = 8765,
     token: str | None = None,
-    state: dict[str, Any] | None = None,
+    device: str = "cpu",
 ) -> None:
-    """Block and serve until interrupted. ``state`` may carry a ``generate`` callable."""
+    """Block and serve until interrupted.
+
+    A compressed artifact contains only the layers that were compressed, so a
+    base model is mandatory: serving without it would answer every request with
+    ``no_model_loaded``. Fail closed with an actionable error instead.
+    """
     from tensorcompact.serialization.loader import load_compressed_model
 
+    if base_model is None:
+        raise ConfigValidationError(
+            "serve requires --base-model: the artifact does not contain embeddings, "
+            "norms or the output head",
+            hint="Pass the same local model directory that was compressed.",
+        )
     loaded = load_compressed_model(artifact)
+    generate, runtime = build_generator(loaded, base_model, device=device)
     payload: dict[str, Any] = {
         "token": token,
         "model_id": payload_id(loaded),
-        "generate": (state or {}).get("generate"),
+        "generate": generate,
     }
     server = ThreadingHTTPServer((host, port), _make_handler(payload))
     try:
@@ -104,6 +186,7 @@ def serve(
         pass
     finally:
         server.server_close()
+        del runtime
 
 
 def payload_id(loaded: Any) -> str:
@@ -115,11 +198,25 @@ def payload_id(loaded: Any) -> str:
 
 
 def serve_in_thread(
-    artifact: Path, *, port: int = 0, token: str | None = None
+    artifact: Path,
+    *,
+    base_model: Path | None = None,
+    generate: GenerateFn | None = None,
+    port: int = 0,
+    token: str | None = None,
 ) -> ThreadingHTTPServer:
-    """Test helper: bind an ephemeral port and serve in a background thread."""
-    loaded_id = artifact.name
-    payload: dict[str, Any] = {"token": token, "model_id": loaded_id, "generate": None}
+    """Bind an ephemeral port and serve in a background thread (tests/tools)."""
+    if generate is None:
+        if base_model is None:
+            raise ConfigValidationError(
+                "serve_in_thread needs a base_model or an explicit generate callable"
+            )
+        generate, _runtime = build_generator(artifact, base_model)
+    payload: dict[str, Any] = {
+        "token": token,
+        "model_id": artifact.name,
+        "generate": generate,
+    }
     server = ThreadingHTTPServer(("127.0.0.1", port), _make_handler(payload))
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
