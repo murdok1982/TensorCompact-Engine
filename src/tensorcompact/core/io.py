@@ -87,11 +87,14 @@ def read_json_strict(path: Path, *, max_bytes: int = MAX_JSON_BYTES) -> Any:
             seen[key] = value
         return seen
 
-    return json.loads(
-        path.read_text(encoding="utf-8"),
-        parse_constant=_reject_constant,
-        object_pairs_hook=_no_duplicates,
-    )
+    try:
+        return json.loads(
+            path.read_text(encoding="utf-8"),
+            parse_constant=_reject_constant,
+            object_pairs_hook=_no_duplicates,
+        )
+    except RecursionError as exc:
+        raise ValueError(f"{path.name}: JSON nesting exceeds the parser depth limit") from exc
 
 
 @contextlib.contextmanager
