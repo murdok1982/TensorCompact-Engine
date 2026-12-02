@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 import torch
 
@@ -119,3 +121,16 @@ def test_healing_with_teacher_keeps_teacher_untouched(tiny_model) -> None:  # ty
     after = sha256_tensors(p.detach() for p in teacher.parameters())
     assert before == after
     assert result.teacher_untouched
+
+
+@pytest.mark.integration
+def test_no_regression_selects_pre_healing_checkpoint(tmp_path: Path, tiny_model) -> None:  # type: ignore[no-untyped-def]
+    """AC-127: a run that does not improve keeps the pre-healing state."""
+    from tensorcompact.core.config import HealingConfig
+    from tensorcompact.healing.healer import heal
+
+    batches = [{"input_ids": torch.randint(0, 64, (1, 8))}]
+    config = HealingConfig(mode="sft", max_steps=2, lr=1e-12)
+    result = heal(tiny_model, None, batches, batches, config, out=tmp_path / ".healing")
+    assert result.improvement is False
+    assert result.selected_checkpoint == "pre_healing"
