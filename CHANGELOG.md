@@ -16,7 +16,8 @@ GPU-gated and stay `[B] BLOCKED`).
   TT-SVD scenario in a fresh process.
 - **Recorded memory evidence**: `benchmarks/reports/phase1_decomposition_memory.json` (`AC-038`) and
   `benchmarks/reports/memory_prediction.json` (`AC-018`). `4096×4096`, `d=3`, fp32: peak tensor bytes
-  4.02× dense against the documented 8× bound; predicted vs measured peak RSS differ by 0.57%.
+  4.02× dense against the documented 8× bound; predicted vs measured peak RSS differ by 9.81%
+  (0.6–10% across runs, within the 25% tolerance).
 - **Quantized artifact round-trip** (`AC-134`): `LayerRecord.kind="quantized"` and a `QuantRecord`
   carrying bits, scheme, group size, backend, fallback flag and SHA-256 digests of the scale and
   zero-point buffers. The loader revalidates all of them against the stored tensors.
