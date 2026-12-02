@@ -495,11 +495,12 @@ def _check_quantization(manifest: Manifest, tensors: dict[str, torch.Tensor]) ->
             problems.append({"layer": name, "problem": f"unknown backend {record.backend!r}"})
         else:
             available, reason = backends.get(record.backend).available()
-            if not available and not record.reference_fallback:
+            if not available:
                 problems.append(
                     {
                         "layer": name,
-                        "problem": "backend unavailable without fallback",
+                        "problem": "declared backend is unavailable on this host",
+                        "backend": record.backend,
                         "reason": reason,
                     }
                 )
