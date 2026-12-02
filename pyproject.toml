@@ -66,6 +66,7 @@ dev = [
   "types-PyYAML>=6.0",
   "pip-audit>=2.7,<3.0",
   "scipy>=1.14,<2.0",
+  "jsonschema>=4.23,<5.0",
 ]
 docs = ["mkdocs-material>=9.5,<10.0", "mkdocstrings[python]>=0.26,<1.0"]
 # Convenience aggregate used by CI only; never by downstream users.
@@ -183,7 +184,16 @@ disallow_untyped_defs = false
 check_untyped_defs = false
 
 [[tool.mypy.overrides]]
-module = ["triton.*", "bitsandbytes.*", "transformers.*", "scipy.*", "psutil", "psutil.*"]
+module = [
+  "triton.*",
+  "bitsandbytes.*",
+  "transformers.*",
+  "scipy.*",
+  "psutil",
+  "psutil.*",
+  "jsonschema",
+  "jsonschema.*",
+]
 ignore_missing_imports = true
 
 # transformers 5.x types `from_pretrained` as taking a PreTrainedModel instance,
