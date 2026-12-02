@@ -23,3 +23,11 @@ GPU-gated and stay `[B] BLOCKED`).
 - `tensorcompact quantize --out` now writes a loadable artifact (previously the option was accepted
   but ignored).
 
+### Fixed
+
+- **Decomposition peak memory**: the error-accounting path materialised three full fp64 copies of the
+  weight, each sweep step copied the whole tensor to fp64 for its Frobenius norm, and `crop` copied
+  exact-shape matrices. Peak allocation for `4096²` `d=3` dropped from 9.02× to 4.02× dense.
+- Quantization tampering now fails closed: a mismatched bit width, group size, scheme, digest,
+  backend or a missing record raises `ManifestSchemaError` naming the offending layer.
+
