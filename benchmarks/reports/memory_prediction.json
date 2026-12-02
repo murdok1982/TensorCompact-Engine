@@ -1,0 +1,91 @@
+{
+  "acceptance_criterion": "AC-018",
+  "comparison": {
+    "measured_peak_rss_bytes": 372895744,
+    "predicted_peak_rss_bytes": 409495142,
+    "relative_error": 0.09814914379929206,
+    "tolerance": 0.25
+  },
+  "environment": {
+    "device": "cpu",
+    "platform": "Linux-7.1.5+kali-amd64-x86_64-with-glibc2.43",
+    "python": "3.12.16",
+    "torch": "2.15.0+cu132"
+  },
+  "generated_at": "2026-12-02T15:33:01.980198+00:00",
+  "measurement": {
+    "baseline_strategy": "fresh_process",
+    "sample": {
+      "baseline_bytes": 567627776,
+      "delta_bytes": 372895744,
+      "final_bytes": 672256000,
+      "final_delta_bytes": 104628224,
+      "interval_s": 0.001,
+      "method": "rss-sampler-v1",
+      "metric": "rss_delta",
+      "peak_bytes": 940523520,
+      "samples": 1816
+    }
+  },
+  "passed": true,
+  "prediction": {
+    "activation_bytes": 131072,
+    "confidence": "analytic",
+    "cores_bytes": 33554432,
+    "dense_layer_bytes": 67108864,
+    "disk_artifact_bytes": 40600862,
+    "formulas": {
+      "cores": "eligible_params * dtype_bytes * 0.5",
+      "interleaved_copy": "largest_layer_params * dtype_bytes * 1.05",
+      "kv_cache": "2 * layers * kv_heads * head_dim * seq * batch * bytes",
+      "optimizer": "eligible_params * 8 (AdamW fp32 states)",
+      "padded_copy": "largest_layer_params * dtype_bytes * 1.05",
+      "peak": "source + padded + interleaved + svd_workspace + cores + activations",
+      "source_weights": "total_params * dtype_bytes",
+      "svd_workspace": "largest_layer_params * dtype_bytes * factor"
+    },
+    "gradient_bytes": 0,
+    "interleaved_copy_bytes": 70464307,
+    "kv_cache_bytes": 0,
+    "optimizer_bytes": 0,
+    "padded_copy_bytes": 70464307,
+    "peak_bytes": 409495142,
+    "source_weights_bytes": 67108864,
+    "svd_workspace_bytes": 167772160,
+    "teacher_student_bytes": 0
+  },
+  "run": {
+    "decomposition_elapsed_s": 2.0508403030000864,
+    "dtype": "float32",
+    "kind": "single_layer_tt_svd",
+    "matrix_shape": [
+      4096,
+      4096
+    ],
+    "max_rank": 32,
+    "order": 3,
+    "params": 278528,
+    "ranks": [
+      1,
+      32,
+      32,
+      1
+    ],
+    "relative_error": 0.9888561723839824,
+    "shape": {
+      "exact": true,
+      "in_factors": [
+        64,
+        8,
+        8
+      ],
+      "out_factors": [
+        4,
+        32,
+        32
+      ],
+      "padded_in": 4096,
+      "padded_out": 4096
+    }
+  }
+}
