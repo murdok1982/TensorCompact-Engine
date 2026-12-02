@@ -196,6 +196,7 @@ def allocate(
             candidate_count=sum(len(v) for v in option_map.values()),
             seed=seed,
             hardware_fingerprint=hardware_fingerprint,
+            objective_profile=profile.to_json(),
         ),
     ).finalise()
 
