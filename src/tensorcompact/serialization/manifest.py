@@ -6,12 +6,16 @@ validates against.
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Any, Literal
 
+import torch
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 LAYER_NAME = re.compile(r"^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$")
+# ``add_module`` refuses these because they collide with ``nn.Module`` attributes.
+RESERVED_LAYER_COMPONENTS = frozenset(dir(torch.nn.Module))
 
 
 class _Model(BaseModel):
