@@ -34,10 +34,18 @@ report: n, median, p90, std, min, max
 | :--- | :--- |
 | Peak VRAM | `torch.cuda.max_memory_allocated()` (+ `reserved` reported separately) |
 | Peak RSS | `psutil.Process().memory_info().rss` sampled at a fixed interval + peak tracker |
+| Peak CPU tensor bytes | profiler allocator timeline folded into a live-bytes curve (no CUDA counter on CPU) |
 | Weights bytes | `sum(t.numel()*t.element_size())` over model parameters |
 | KV cache bytes | analytic formula + measured delta across a generation |
 
 KV cache is never folded into "model size" (`AC-142`).
+
+On a CPU-only host the CUDA peak counter does not exist. The implementation lives in
+`hardware/memory_measurement.py`: tensor peaks come from the profiler's allocation timeline and RSS
+peaks from a background sampler. Measurements that feed `AC-018`/`AC-038` run in a **fresh process**
+(`scripts/measure_decompose_memory.py`) because glibc keeps non-main arenas resident; a second run in
+the same interpreter reuses those pages and under-reports by roughly 25%. Reports are stored in
+`benchmarks/reports/phase1_decomposition_memory.json` and `benchmarks/reports/memory_prediction.json`.
 
 ### 2.3 Quality
 
