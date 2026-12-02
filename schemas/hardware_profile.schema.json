@@ -1,0 +1,282 @@
+{
+  "$defs": {
+    "CapabilityInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "title": "Available",
+          "type": "boolean"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "available"
+      ],
+      "title": "CapabilityInfo",
+      "type": "object"
+    },
+    "CpuInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "architecture": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Architecture"
+        },
+        "logical_cores": {
+          "minimum": 1,
+          "title": "Logical Cores",
+          "type": "integer"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        },
+        "physical_cores": {
+          "minimum": 1,
+          "title": "Physical Cores",
+          "type": "integer"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "physical_cores",
+        "logical_cores"
+      ],
+      "title": "CpuInfo",
+      "type": "object"
+    },
+    "DiskInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "total_bytes": {
+          "minimum": 0,
+          "title": "Total Bytes",
+          "type": "integer"
+        },
+        "workdir": {
+          "title": "Workdir",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workdir",
+        "total_bytes"
+      ],
+      "title": "DiskInfo",
+      "type": "object"
+    },
+    "GpuInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "capability": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Capability"
+        },
+        "driver": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Driver"
+        },
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "total_memory_bytes": {
+          "minimum": 0,
+          "title": "Total Memory Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "index",
+        "name",
+        "total_memory_bytes"
+      ],
+      "title": "GpuInfo",
+      "type": "object"
+    },
+    "GpuSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "cuda_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cuda Version"
+        },
+        "cudnn_version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cudnn Version"
+        },
+        "devices": {
+          "items": {
+            "$ref": "#/$defs/GpuInfo"
+          },
+          "title": "Devices",
+          "type": "array"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        }
+      },
+      "title": "GpuSummary",
+      "type": "object"
+    },
+    "MemoryInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "total_bytes": {
+          "minimum": 0,
+          "title": "Total Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total_bytes"
+      ],
+      "title": "MemoryInfo",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "capabilities": {
+      "additionalProperties": {
+        "$ref": "#/$defs/CapabilityInfo"
+      },
+      "title": "Capabilities",
+      "type": "object"
+    },
+    "cpu": {
+      "$ref": "#/$defs/CpuInfo"
+    },
+    "disk": {
+      "$ref": "#/$defs/DiskInfo"
+    },
+    "generated_at": {
+      "title": "Generated At",
+      "type": "string"
+    },
+    "gpu": {
+      "$ref": "#/$defs/GpuSummary"
+    },
+    "memory": {
+      "$ref": "#/$defs/MemoryInfo"
+    },
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "cpu",
+    "memory",
+    "disk",
+    "gpu"
+  ],
+  "title": "HardwareProfile",
+  "type": "object"
+}
