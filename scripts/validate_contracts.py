@@ -243,7 +243,7 @@ def check_tasks(res: Result, spec_acs: set[str]) -> None:
 
     # Status markers must be present and valid.
     statuses = set(re.findall(r"^- \[(.)\]", text, re.MULTILINE))
-    invalid = statuses - set(" ~x!B")
+    invalid = statuses - set(" ~x!B-")
     if invalid:
         res.fail(f"invalid task status markers: {invalid}")
     else:
