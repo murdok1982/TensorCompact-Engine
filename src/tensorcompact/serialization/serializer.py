@@ -88,6 +88,25 @@ def collect_tensors(
                 order=module.shape.order,
                 method=module.method,
             )
+        elif _is_quantized(module):
+            names = [f"{name}.q", f"{name}.scales", f"{name}.zeros"]
+            tensors[names[0]] = module.q.detach().contiguous().cpu()
+            tensors[names[1]] = module.scales.detach().contiguous().cpu()
+            tensors[names[2]] = module.zeros.detach().contiguous().cpu()
+            has_bias = module.bias is not None
+            if has_bias:
+                key = f"{name}.bias"
+                tensors[key] = module.bias.detach().contiguous().cpu()
+                names.append(key)
+            layers[name] = LayerRecord(
+                kind="quantized",
+                tensors=names,
+                in_features=module.in_features,
+                out_features=module.out_features,
+                has_bias=has_bias,
+                method=module.qt.scheme,
+            )
+            quantization[name] = _quant_record(module)
         elif isinstance(module, torch.nn.Linear):
             names = [f"{name}.weight"]
             tensors[f"{name}.weight"] = module.weight.detach().contiguous().cpu()
