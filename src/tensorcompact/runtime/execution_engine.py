@@ -7,6 +7,7 @@ The runtime depends only on ``math``, ``hardware`` and the *data types* of
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -14,10 +15,10 @@ from typing import Any
 import torch
 
 from tensorcompact.core.errors import UnsupportedArchitectureError
+from tensorcompact.runtime.artifact import RuntimeArtifact
 from tensorcompact.runtime.cache_manager import CacheStats, stats_from_config
 from tensorcompact.runtime.device_scheduler import DeviceScheduler
 from tensorcompact.runtime.memory_manager import MemoryBudget, MemoryManager
-from tensorcompact.serialization.loader import LoadedModel, load_compressed_model
 
 
 @dataclass
@@ -25,7 +26,7 @@ class RuntimeModel:
     """A model with MPO layers materialised in place."""
 
     model: torch.nn.Module
-    loaded: LoadedModel
+    loaded: RuntimeArtifact
     placement: dict[str, str] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
 
@@ -42,7 +43,7 @@ class RuntimeModel:
         }
 
 
-def _swap_modules(base_model: torch.nn.Module, loaded: LoadedModel) -> list[str]:
+def _swap_modules(base_model: torch.nn.Module, loaded: RuntimeArtifact) -> list[str]:
     """Replace every layer declared in the manifest on ``base_model``."""
     replaced: list[str] = []
     name_to_module = dict(base_model.named_modules())
@@ -68,14 +69,29 @@ def _swap_modules(base_model: torch.nn.Module, loaded: LoadedModel) -> list[str]
 
 
 def build_runtime_model(
-    artifact: Path | LoadedModel,
+    artifact: RuntimeArtifact | Path,
     base_model: torch.nn.Module,
     *,
     device: str = "cpu",
     budget: MemoryBudget | None = None,
+    loader: Callable[[Path], RuntimeArtifact] | None = None,
 ) -> RuntimeModel:
-    """Load an artifact and graft its layers onto a freshly built base model."""
-    loaded = artifact if isinstance(artifact, LoadedModel) else load_compressed_model(artifact)
+    """Graft artifact layers onto a freshly built base model.
+
+    A path is accepted only with an explicit ``loader`` so the runtime does not
+    import the serialization package (AC-146).
+    """
+    if isinstance(artifact, Path):
+        from tensorcompact.core.errors import ConfigValidationError
+
+        if loader is None:
+            raise ConfigValidationError(
+                "build_runtime_model needs an explicit loader for a Path artifact",
+                hint="Pass loader=load_compressed_model or a loaded artifact.",
+            )
+        loaded = loader(artifact)
+    else:
+        loaded = artifact
     replaced = _swap_modules(base_model, loaded)
     notes: list[str] = []
     if not replaced:
