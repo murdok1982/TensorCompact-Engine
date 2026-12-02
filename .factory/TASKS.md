@@ -973,11 +973,158 @@
 
 ---
 
+## PHASE 8: 2.0 BASELINE REPAIR (PHASE 0 OF THE 2.0 PROGRAM)
+
+- [x] **TASK-P8-001:** Baseline reconnaissance and 2.0 contracts
+- **Owner:** `@architect` → `@qa-verifier`
+- **Depends On:** `TASK-P7-003`
+- **Spec Ref:** `SPEC.md §8`, `ARCHITECTURE.md §15`
+- **Target Files:** `.factory/audit/{BASELINE_AUDIT,IMPLEMENTATION_INVENTORY,TECHNICAL_DEBT,SECURITY_FINDINGS,PERFORMANCE_BASELINE,COMPATIBILITY_MATRIX}.md`, `.factory/{ACCEPTANCE_MATRIX,PERFORMANCE_TARGETS,RESEARCH_BACKLOG,RELEASE_READINESS}.md`
+- **Deliverables:** inventory, debt register, security snapshot, performance baseline, compatibility matrix, acceptance matrix, targets, research backlog and release-readiness verdict
+- **Acceptance:** every statement cites a command, a file or a committed report; unsupported capabilities are labelled
+- **Verification:** `python scripts/build_acceptance_matrix.py && python scripts/validate_contracts.py`
+- **Retries:** `0/3`
+- **Evidence:** 2026-12-02 `scripts/build_acceptance_matrix.py` → 144 ACs classified; 236 tests pass. Documents committed under `.factory/audit/`.
+
+- [x] **TASK-P8-002:** Serving generator initialization (real inference)
+- **Owner:** `@runtime-engineer` → `@qa-verifier`
+- **Depends On:** `TASK-P6-005`
+- **Spec Ref:** `SPEC.md §3 F-16 AC-145`
+- **Target Files:** `src/tensorcompact/runtime/serving.py`, `src/tensorcompact/cli.py`, `tests/integration/test_serving.py`
+- **Deliverables:** mandatory `--base-model`, runtime grafting, greedy generation, request validation (body/input_ids/max_new_tokens), bearer token, no path/traceback leakage
+- **Acceptance:** `/generate` returns real tokens for a compressed artifact; a missing base model fails closed; 11 HTTP tests pass
+- **Verification:** `pytest tests/integration/test_serving.py -q`
+- **Retries:** `0/3`
+- **Evidence:** 2026-12-02 `pytest tests/integration/test_serving.py -q` → 11 passed. Deterministic `/generate` output, 401 without token, 422 for malformed bodies, loopback-only default.
+
+- [x] **TASK-P8-003:** Quantized runtime generation and accuracy delta (AC-136)
+- **Owner:** `@quant-engineer` → `@qa-verifier`
+- **Depends On:** `TASK-P5-008`, `TASK-P8-002`
+- **Spec Ref:** `SPEC.md §3 F-15 AC-136`
+- **Target Files:** `tests/integration/test_quantized_generation.py`
+- **Deliverables:** quantized artifact generated through the CLI, loaded by the runtime, greedy generation completed, KL and top-1 agreement reported
+- **Acceptance:** generation completes and the accuracy delta is recorded; no speed/memory-saving claim
+- **Verification:** `pytest tests/integration/test_quantized_generation.py -q`
+- **Retries:** `0/3`
+- **Evidence:** 2026-12-02 1 passed; int8 reference path generated 4 tokens, finite KL, top-1 agreement reported; fixture is random so agreement is not thresholded.
+
+- [x] **TASK-P8-004:** Loader geometry and resource-bound hardening (SEC-FIX-001)
+- **Owner:** `@security-engineer` → `@redteam-auditor`
+- **Depends On:** `TASK-P8-003`
+- **Spec Ref:** `SECURITY_AUDIT.md VULN-004`, `AC-110`, `AC-113`, `AC-144`
+- **Target Files:** `src/tensorcompact/serialization/loader.py`, `tests/security/test_artifact_security.py`
+- **Deliverables:** bind declared dimensions/bias/tensor sets to stored tensors; validate MPO cores against padding metadata; enforce `MAX_LAYER_ELEMENTS` before module construction
+- **Acceptance:** the 60 000×60 000 PoC raises `ManifestSchemaError` at load; legitimate artifacts still load
+- **Verification:** `pytest tests/security tests/integration/test_quantized_roundtrip.py -q`
+- **Retries:** `0/3`
+- **Evidence:** 2026-12-02 `pytest tests/security -q` → 28 passed (6 new regressions). Geometry binding + `1<<30` cap rejected the PoC before allocation.
+
+- [x] **TASK-P8-005:** Manifest name, JSON depth and symmetric-quantization guards
+- **Owner:** `@security-engineer` → `@redteam-auditor`
+- **Depends On:** `TASK-P8-004`
+- **Spec Ref:** `SECURITY_AUDIT.md VULN-006/008/010/012/013`, `AC-110`
+- **Target Files:** `src/tensorcompact/serialization/manifest.py`, `src/tensorcompact/core/io.py`, `src/tensorcompact/quantizer/group_quantization.py`, `src/tensorcompact/runtime/execution_engine.py`, `src/tensorcompact/cli.py`
+- **Deliverables:** dotted-name validator without dunder components, `add_module`/`_modules` registration, typed recursion error, finite guard in symmetric quantization
+- **Acceptance:** tampered names/JSON/NaN paths fail closed with typed errors
+- **Verification:** `pytest tests/security -q`
+- **Retries:** `0/3`
+- **Evidence:** 2026-12-02 28 security tests pass; numeric `nn.Sequential` names (`"0"`) remain accepted after the initial over-restriction was found by the independent auditor.
+
+- [x] **TASK-P8-006:** Acceptance matrix generator and AC-032 anchor
+- **Owner:** `@qa-verifier` → `@architect`
+- **Depends On:** `TASK-P8-001`
+- **Spec Ref:** `SPEC.md AC-032`, `CONTRACT_VALIDATION.md`
+- **Target Files:** `scripts/build_acceptance_matrix.py`, `.factory/ACCEPTANCE_MATRIX.md`, `.factory/SPEC.md`
+- **Deliverables:** evidence-based status per AC, safe `--fix-anchors`, CI-checkable `--check`
+- **Acceptance:** AC-032 points to the real test; matrix counts match SPEC/TASKS
+- **Verification:** `python scripts/build_acceptance_matrix.py --check` (expected non-zero until TD-01 is closed)
+- **Retries:** `0/3`
+- **Evidence:** 2026-12-02 matrix: 27 VERIFIED, 36 ANCHOR-GAP, 74 UNANNOTATED, 7 BLOCKED; AC-032 re-pointed to `tests/numerical/test_tt_svd.py::test_error_accounting_identity`.
+
+- [x] **TASK-P8-007:** Project metadata URLs
+- **Owner:** `@technical-writer` → `@qa-verifier`
+- **Depends On:** `TASK-P8-001`
+- **Spec Ref:** `SPEC.md §7.6`
+- **Target Files:** `pyproject.toml`
+- **Deliverables:** Documentation/Issues/Source/Changelog/Security URLs point at the real repository
+- **Acceptance:** `tomllib` parses; URLs resolve to `murdok1982/TensorCompact-Engine`
+- **Verification:** `python -c "import tomllib,pathlib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['urls'])"`
+- **Retries:** `0/3`
+- **Evidence:** 2026-12-02 URLs updated from the non-existent `tensorcompact/tensorcompact-engine` organization.
+
+- [ ] **TASK-P8-008:** Re-anchor the remaining acceptance criteria
+- **Owner:** `@qa-verifier` → `@architect`
+- **Depends On:** `TASK-P8-006`
+- **Spec Ref:** `SPEC.md` (all ACs), `ACCEPTANCE_MATRIX.md`
+- **Target Files:** `.factory/SPEC.md`, `tests/**/*.py`, `.factory/ACCEPTANCE_MATRIX.md`
+- **Deliverables:** every AC maps to an executed test, a CI job, or an explicit `[B]`/deferred decision; annotate tests with AC ids where coverage exists
+- **Acceptance:** `python scripts/build_acceptance_matrix.py --check` exits 0
+- **Verification:** `python scripts/build_acceptance_matrix.py --check`
+- **Retries:** `0/3`
+- **Evidence:** pending — 36 ANCHOR-GAP + 74 UNANNOTATED remain at 2026-12-02.
+
+- [~] **TASK-P8-009:** Independent security re-audit of the Phase-0 remediations
+- **Owner:** `@redteam-auditor` → `@architect`
+- **Depends On:** `TASK-P8-004`, `TASK-P8-005`
+- **Spec Ref:** `SECURITY_AUDIT.md §5`, `VULN-004..015`
+- **Target Files:** `.factory/SECURITY_AUDIT.md`
+- **Deliverables:** PoC re-execution, checklist anchors, updated sign-off
+- **Acceptance:** 0 CRITICAL / 0 HIGH open; sign-off `APPROVED FOR RESEARCH USE`
+- **Verification:** `pytest tests/security tests/integration/test_serving.py -q`
+- **Retries:** `0/3`
+- **Evidence:** in progress — independent auditor re-running VULN-004..014 against the working tree.
+
+- [ ] **TASK-P8-010:** SBOM and resolved-environment dependency audit in CI
+- **Owner:** `@security-engineer` → `@qa-verifier`
+- **Depends On:** `TASK-P8-009`
+- **Spec Ref:** `SECURITY_AUDIT.md §4`, `AC-186`
+- **Target Files:** `.github/workflows/ci.yml`, `scripts/`
+- **Deliverables:** SBOM artifact + `pip-audit` against the resolved environment
+- **Acceptance:** CI publishes an SBOM and fails on a known vulnerability
+- **Verification:** CI job `dependency-audit`
+- **Retries:** `0/3`
+- **Evidence:** pending — `pip-audit` on the editable project is refused; the resolved freeze was clean (96 packages).
+
+- [-] **TASK-P8-011:** Python 3.13 support
+- **Owner:** `@qa-verifier` → `@architect`
+- **Depends On:** `TASK-P8-001`
+- **Spec Ref:** `SPEC.md §8`, `AC-200`
+- **Target Files:** `pyproject.toml`, `.github/workflows/ci.yml`
+- **Deliverables:** add 3.13 to the CI matrix and remove the `<3.13` cap only after it passes
+- **Acceptance:** full suite green on 3.13
+- **Verification:** CI matrix `3.13`
+- **Retries:** `0/3`
+- **Evidence:** deferred — 3.13 is explicitly unsupported until the CI matrix can run it (no 3.13 environment here).
+
+- [B] **TASK-P8-012:** Tier-2 real pretrained-model evaluation · **BLOCKED: ASSETS**
+- **Owner:** `@ml-quality-engineer` → `@qa-verifier`
+- **Depends On:** `TASK-P8-001`
+- **Spec Ref:** `SPEC.md §3 F-11/F-17`, `AC-160`
+- **Target Files:** `benchmarks/reports/`, `reports/compression/`
+- **Deliverables:** pinned small pretrained checkpoint + corpus, measured perplexity/KL before/after compression and quantization
+- **Acceptance:** reproducible report with hardware/model/dataset fingerprints
+- **Verification:** benchmark harness run with the pinned assets
+- **Retries:** `0/3`
+- **Evidence:** BLOCKED: no local pretrained checkpoint or calibration corpus on this host; downloading is a documented non-goal.
+
+---
+
 ## DYNAMIC SECURITY & QA REMEDIATION QUEUE
 
 > `@redteam-auditor` or `@qa-verifier` append `SEC-FIX-XXX` tasks here when a defect is found before the Exit Gate. Each entry blocks release until verified.
 
-*(Empty — no implementation exists yet in Phase 0.)*
+- [ ] **SEC-FIX-001:** Refuse manifest layer dimensions that cannot match the stored tensors · **P0 — RELEASE BLOCKER**
+- **Owner:** `@security-engineer` (builder brief) → `@redteam-auditor`
+- **Depends On:** `TASK-P5-008`
+- **Spec Ref:** `SECURITY_AUDIT.md VULN-004`, `AC-110`, `AC-113`, `AC-144`
+- **Target Files:** `src/tensorcompact/serialization/loader.py`, `tests/security/test_artifact_security.py`
+- **Deliverables:** `_check_shapes` cross-checks `in_features`/`out_features` against the stored weight, quantized `q`/`scales`/`zeros` layout and MPO core shapes; a memory budget derived from `AC-144` (not a fixed 4 GiB constant) is enforced **before** `torch.nn.Linear`/module construction; every mismatch raises `ManifestSchemaError` at load, never at `materialise`; if layer names are validated at the same time, **numeric components must remain legal** (`nn.Sequential`/`nn.ModuleList` emit `"0"`, `"1"`, …).
+- **Acceptance:** an artifact declaring `in_features = out_features = 60_000` with a 16×16 weight is refused by `load_compressed_model`; the new `quantize` command never attempts the 14.4 GB allocation; `pytest tests/integration/test_quantized_roundtrip.py tests/security -q` stays green (a fix that rejects layer name `"0"` is a regression, not a fix); `VULN-004` moves to `VERIFIED` in `SECURITY_AUDIT.md` with the re-run PoC as evidence.
+- **Verification:** `python -m pytest tests/security tests/integration/test_quantized_roundtrip.py -q` (exit 0) plus the PoC in `SECURITY_AUDIT.md VULN-004` (must now raise `ManifestSchemaError`).
+- **Retries:** `0/3`
+- **Evidence:** PoC reproduced on `bfc0497`: `load_compressed_model` accepts the manifest; `materialise("0")` requests 14,400,000,000 bytes (under a 4 GiB `RLIMIT_AS`: `DefaultCPUAllocator: can't allocate memory`).
+
+> Open `MEDIUM` findings from the same audit (`VULN-005` … `VULN-008`) are documented with remediation and verification commands in `.factory/SECURITY_AUDIT.md §3`; they are not queued as `SEC-FIX` because the gate rule requires a task only for `CRITICAL`/`HIGH`.
 
 ---
 
