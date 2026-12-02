@@ -157,3 +157,17 @@ remain `[B] BLOCKED` and were **not** marked done.
 | `TASK-P3-004` memory-prediction accuracy | `AC-018` | predicted 409 495 142 B vs measured 407 158 784 B → **0.57%** error |
 | `TASK-P5-008` quantized artifact round-trip | `AC-134` | 10 tests: metadata written, revalidated on load, 7 tamper cases fail closed |
 
+The measurement exposed a real defect and it was fixed before recording the numbers: the
+error-accounting path allocated three full fp64 copies of the weight, every sweep step materialised
+another fp64 copy for its norm, and exact-shape `crop` copied pointlessly. Chunked fp64 accumulation,
+early release of the interleaved buffer and a no-op exact-shape crop reduce peak allocation from
+**9.02×** to **4.02×** dense. Evidence lives in `benchmarks/reports/phase1_decomposition_memory.json`
+and `benchmarks/reports/memory_prediction.json`.
+
+Quantization metadata is now part of the manifest contract (`LayerRecord.kind="quantized"`,
+`QuantRecord` with bits/scheme/group size/backend/fallback and SHA-256 anchors for scales and
+zero-points). The loader cross-checks every parameter against the stored tensors, and
+`tensorcompact quantize --out` persists a loadable artifact instead of ignoring the output path.
+
+Current gate: **217 tests passing**; `ruff format --check`, `ruff check`, strict `mypy` (131 files),
+32/32 contract checks and the forbidden-API scan all clean. Backlog: **82/84 verified, 2 GPU-blocked**.
