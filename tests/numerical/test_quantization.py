@@ -89,3 +89,20 @@ def test_unsupported_bit_width_rejected() -> None:
 
     with pytest.raises(NumericalError):
         quantize_affine(torch.randn(4, 32), bits=6)
+
+
+@pytest.mark.numerical
+def test_activation_space_reports_output_mse() -> None:
+    """AC-135: activation-space error is reported next to weight-space error."""
+    from tensorcompact.quantizer.quantization_validation import activation_space, summarise
+
+    torch.manual_seed(4)
+    linear = torch.nn.Linear(16, 8)
+    qt = quantize_affine(linear.weight.detach(), bits=8, group_size=8)
+    quantized = QuantizedLinear(qt, in_features=16, out_features=8, bias=linear.bias)
+    metrics = activation_space(linear, quantized, torch.randn(5, 16))
+    assert metrics["output_mse"] >= 0.0
+    assert metrics["output_relative_mse"] >= 0.0
+    assert metrics["max_abs"] >= 0.0
+    summary = summarise({"0": {"relative_frobenius": 0.01}})
+    assert summary["layers"] == 1
