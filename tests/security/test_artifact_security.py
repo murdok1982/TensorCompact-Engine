@@ -202,3 +202,19 @@ def test_has_bias_mismatch_rejected(compressed_artifact) -> None:  # type: ignor
     assert "has_bias" in problems or "bias" in problems
 
 
+@pytest.mark.security
+def test_extra_tensor_names_rejected(compressed_artifact) -> None:  # type: ignore[no-untyped-def]
+    """VULN-012: record.tensors must describe exactly the stored set."""
+    artifact, _ = compressed_artifact
+    manifest_path = artifact / "manifest.json"
+    data = json.loads(manifest_path.read_text())
+    name = _dense_layer(data)
+    data["layers"][name]["tensors"].append(f"{name}.ghost")
+    data["tensor_shapes"][f"{name}.ghost"] = [1]
+    manifest_path.write_text(json.dumps(data))
+
+    with pytest.raises(ManifestSchemaError) as excinfo:
+        load_compressed_model(artifact, verify=False)
+    assert "record.tensors" in str(excinfo.value) or "disagree" in str(excinfo.value)
+
+
