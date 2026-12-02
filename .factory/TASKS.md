@@ -413,7 +413,7 @@
 - **Acceptance:** `AC-018` (≤ 25% relative error, recorded)
 - **Verification:** `pytest tests/performance/test_memory_prediction_accuracy.py -q -m performance`
 - **Retries:** `0/3`
-- **Evidence:** 2026-12-02 `pytest tests/performance/test_memory_prediction_accuracy.py -q -m performance` → 1 passed (exit 0). Recorded run: single-layer 4096×4096 fp32 TT-SVD, d=3, in a fresh interpreter. Predicted peak RSS 409,495,142 B (`estimate_resources`), measured 407,158,784 B → relative error 0.57% ≤ 25%. Measurement is isolated in `scripts/measure_decompose_memory.py` because a second run in the same interpreter reuses freed arenas and under-reports. Pair stored in `benchmarks/reports/memory_prediction.json`.
+- **Evidence:** 2026-12-02 `pytest tests/performance/test_memory_prediction_accuracy.py -q -m performance` → 1 passed (exit 0). Recorded run: single-layer 4096×4096 fp32 TT-SVD, d=3, in a fresh interpreter. Predicted peak RSS 409,495,142 B (`estimate_resources`), measured 372,895,744 B in the committed report → relative error 9.81% ≤ 25% (repeated runs observed 0.6–10%). Measurement is isolated in `scripts/measure_decompose_memory.py` because a second run in the same interpreter reuses freed arenas and under-reports. Pair stored in `benchmarks/reports/memory_prediction.json`.
 
 - [x] **TASK-P3-005:** Local integrations: transformers loader, tokenizer, datasets
 - **Owner:** `@ml-engineer` → `@qa-verifier`
