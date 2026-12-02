@@ -42,7 +42,7 @@ def resolve_within(root: Path, candidate: str | Path) -> Path:
     return target
 
 
-def atomic_write_bytes(path: Path, data: bytes, *, mode: int = 0o644) -> None:
+def atomic_write_bytes(path: Path, data: bytes, *, mode: int = 0o600) -> None:
     """Write via a temp file in the same directory, fsync, then rename."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
@@ -126,6 +126,7 @@ class AtomicDirectory:
         if self.staging.exists():
             shutil.rmtree(self.staging)
         self.staging.mkdir(parents=True, exist_ok=False)
+        os.chmod(self.staging, 0o700)
         return self.staging
 
     def __exit__(self, exc_type: object, exc: object, tb: object) -> Literal[False]:
