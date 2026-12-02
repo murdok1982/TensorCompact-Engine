@@ -68,6 +68,23 @@ class PaddingRecord(_Model):
             raise ValueError(f"unknown padding strategy {v!r}; format v1 supports 'trailing-2d-v1'")
         return v
 
+    @model_validator(mode="after")
+    def _consistent_factors(self) -> PaddingRecord:
+        """Factors must be positive, same length, and multiply to the padded dims."""
+        if len(self.in_factors) != len(self.out_factors):
+            raise ValueError("in_factors and out_factors must have the same length")
+        if any(factor < 1 for factor in (*self.in_factors, *self.out_factors)):
+            raise ValueError("every padding factor must be >= 1")
+        if math.prod(self.out_factors) != self.padded_out:
+            raise ValueError(
+                f"padded_out={self.padded_out} != prod(out_factors)={math.prod(self.out_factors)}"
+            )
+        if math.prod(self.in_factors) != self.padded_in:
+            raise ValueError(
+                f"padded_in={self.padded_in} != prod(in_factors)={math.prod(self.in_factors)}"
+            )
+        return self
+
 
 class RankRecord(_Model):
     policy: str = "fixed"
