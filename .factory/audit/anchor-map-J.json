@@ -1,0 +1,14 @@
+{
+  "AC-106": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_artifact_metadata_preserved.py::test_source_metadata_files_are_copied_and_reloadable"
+  },
+  "AC-147": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_runtime_compile_toggle.py::test_compile_toggle_preserves_outputs_or_reports_unavailable"
+  }
+}
