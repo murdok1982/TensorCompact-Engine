@@ -13,11 +13,11 @@
 
 | Command | Exit | Result |
 | :--- | ---: | :--- |
-| `pytest -q` | `0` | **250 passed** (unit 51 · numerical 72 · integration 90 · security 35 · performance 2) |
+| `pytest -q` | `0` | **285 passed** (unit 67 · numerical 74 · integration 101 · security 39 · performance 4) |
 | `ruff format --check .` | `0` | all files formatted |
 | `ruff check .` | `0` | All checks passed |
 | `mypy` (strict) | `0` | no issues in 134 checked files |
-| `python scripts/validate_contracts.py` | `0` | 32/32 checks (after the Phase-0 security re-audit) |
+| `python scripts/validate_contracts.py` | `0` | 34/34 checks |
 | `python scripts/check_forbidden_apis.py` | `0` | 131+ Python files, no forbidden APIs |
 | `bash scripts/scan_secrets.sh` | `0` | no secret patterns |
 | `pip-audit --strict -r <freeze minus project>` | `0` | 96 resolved packages, 0 known CVEs |
@@ -47,7 +47,7 @@
 | BA-04 | Manifest `in_features`/`out_features` trusted → 14.4 GB decompression bomb | HIGH (security) | **FIXED** — geometry binding + `MAX_LAYER_ELEMENTS` |
 | BA-05 | `has_bias`, non-finite scales, backend fallback, layer names not cross-checked | MEDIUM (fail-open) | **FIXED** — 6 regression tests |
 | BA-06 | Project URLs pointed at a non-existent GitHub organization | LOW (metadata) | **FIXED** |
-| BA-07 | 116/144 AC anchors named planned test files that do not exist | HIGH (traceability) | **PARTIAL** — matrix generated, 1 re-pointed; 36 anchor-gaps + 74 unannotated remain |
+| BA-07 | 116/144 AC anchors named planned test files that do not exist | HIGH (traceability) | **MITIGATED** — 138/144 anchored and executed; 4 unannotated, 2 GPU-blocked |
 | BA-08 | GPU/Triton backends and KV-cache measurement unvalidated | BLOCKED | `[B]` — no CUDA device |
 | BA-09 | Python 3.13 excluded from `requires-python` and CI | ACCEPTED | Documented unsupported until the CI matrix runs it |
 | BA-10 | `tensorcompact verify` can accept an artifact the loader rejects | LOW | Open (`VULN-014`) |

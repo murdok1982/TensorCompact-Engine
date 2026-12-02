@@ -4,7 +4,7 @@ Status legend: `OPEN`, `FIXED` (working tree), `BLOCKED` (hardware/dependency), 
 
 | ID | Severity | Debt | Location | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| TD-01 | **HIGH** | 36/144 acceptance criteria point to missing files while tests reference the AC (anchor gap); 74 more are not annotated at all | `.factory/SPEC.md`, `.factory/ACCEPTANCE_MATRIX.md` | OPEN (1 re-pointed, generator added) |
+| TD-01 | MEDIUM | 4/144 acceptance criteria remain unannotated (AC-106/125/147/202); 2 are GPU-blocked | `.factory/SPEC.md`, `.factory/ACCEPTANCE_MATRIX.md` | OPEN (138 verified) |
 | TD-02 | HIGH | Serving built no generator: `/generate` always returned 503 | `runtime/serving.py`, `cli.serve` | **FIXED** (11 tests) |
 | TD-03 | HIGH | `quantize --out` was accepted and ignored; quantized metadata was not persisted | `cli.quantize`, `serialization/*` | **FIXED** (10 + 1 tests) |
 | TD-04 | HIGH | Manifest geometry trusted → 14.4 GB allocation from a 1 KB artifact (`VULN-004`) | `serialization/loader.py` | **FIXED** (geometry binding + cap) |

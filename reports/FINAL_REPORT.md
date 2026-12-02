@@ -170,7 +170,7 @@ zero-points). The loader cross-checks every parameter against the stored tensors
 `tensorcompact quantize --out` persists a loadable artifact instead of ignoring the output path.
 
 Current gate: **217 tests passing**; `ruff format --check`, `ruff check`, strict `mypy` (131 files),
-32/32 contract checks and the forbidden-API scan all clean. Backlog: **82/84 verified, 2 GPU-blocked**.
+34/34 contract checks and the forbidden-API scan all clean. Backlog: **93/98 verified, 3 blocked; 138/144 ACs verified; 285 tests**.
 
 8. **AC anchor traceability** — 116 of the 144 `*Verification Test:*` anchors still name the original
    per-behaviour filenames (`tests/unit/hardware/test_detector.py`, …) from the Phase-0 plan, while the

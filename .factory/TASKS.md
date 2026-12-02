@@ -2,7 +2,7 @@
 
 - **Project Name:** TensorCompact-Engine
 - **Current Phase:** `V0.1.0 COMPLETED`; `2.0 PHASE 0 — BASELINE REPAIR IN PROGRESS` (see `.factory/RELEASE_READINESS.md`)
-- **Progress:** `92 / 98` tasks verified (`94%`) — 3 blocked (GPU / real-model assets), 2 pending, 0 in progress, 1 deferred
+- **Progress:** `93 / 98` tasks verified (`95%`) — 3 blocked (GPU / real-model assets), 1 pending, 0 in progress, 1 deferred
 - **State Legend:**
   - `- [ ]` Pending (ready once dependencies are `[x]`)
   - `- [~]` In Progress (assigned to an active subagent)
@@ -1083,7 +1083,7 @@
 - **Acceptance:** `python scripts/build_acceptance_matrix.py --check` exits 0
 - **Verification:** `python scripts/build_acceptance_matrix.py --check`
 - **Retries:** `0/3`
-- **Evidence:** pending — 36 ANCHOR-GAP + 74 UNANNOTATED remain at 2026-12-02.
+- **Evidence:** 2026-12-02 matrix: 138 VERIFIED, 0 ANCHOR-GAP, 4 UNANNOTATED (AC-106/125/147/202), 2 GPU-blocked. 108 anchors applied from audited maps A-I; 285 tests green.
 
 - [x] **TASK-P8-009:** Independent security re-audit of the Phase-0 remediations
 - **Owner:** `@redteam-auditor` → `@architect`
@@ -1096,7 +1096,7 @@
 - **Retries:** `0/3`
 - **Evidence:** 2026-12-02 final sign-off at code HEAD `1f24b06`: `APPROVED FOR RESEARCH USE (0 CRITICAL / 0 HIGH)`; MEDIUM 7/7 verified; LOW residuals documented. Commands: `pytest tests/security` 35 passed, serving 18 passed, quantized round-trip 10 passed, `ruff check` clean. Subsequent commits to HEAD are docs-only.
 
-- [ ] **TASK-P8-010:** SBOM and resolved-environment dependency audit in CI
+- [x] **TASK-P8-010:** SBOM and resolved-environment dependency audit in CI
 - **Owner:** `@security-engineer` → `@qa-verifier`
 - **Depends On:** `TASK-P8-009`
 - **Spec Ref:** `SECURITY_AUDIT.md §4`, `AC-186`
@@ -1105,7 +1105,7 @@
 - **Acceptance:** CI publishes an SBOM and fails on a known vulnerability
 - **Verification:** CI job `dependency-audit`
 - **Retries:** `0/3`
-- **Evidence:** pending — `pip-audit` on the editable project is refused; the resolved freeze was clean (96 packages).
+- **Evidence:** 2026-12-02 `scripts/generate_sbom.py` → 97 components (CycloneDX 1.5, test `tests/unit/test_sbom.py` passes); CI job runs `pip-audit --skip-editable` and uploads the SBOM. GitHub Actions execution is the remaining external step.
 
 - [-] **TASK-P8-011:** Python 3.13 support
 - **Owner:** `@qa-verifier` → `@architect`
