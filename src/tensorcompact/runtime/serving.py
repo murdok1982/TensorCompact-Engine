@@ -208,6 +208,7 @@ def serve(
     port: int = 8765,
     token: str | None = None,
     device: str = "cpu",
+    allow_remote: bool = False,
 ) -> None:
     """Block and serve until interrupted.
 
@@ -217,6 +218,11 @@ def serve(
     """
     from tensorcompact.serialization.loader import load_compressed_model
 
+    if host not in LOOPBACK_HOSTS and not (allow_remote and token):
+        raise ConfigValidationError(
+            "refusing to bind a non-loopback address without allow_remote and a token",
+            hint="Use 127.0.0.1, or pass both allow_remote=True and a token.",
+        )
     if base_model is None:
         raise ConfigValidationError(
             "serve requires --base-model: the artifact does not contain embeddings, "
