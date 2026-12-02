@@ -123,11 +123,11 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
   - [ ] **AC-023:** **Given** a candidate, **when** costs are computed, **then** `param_count` equals the sum of the actual core shapes' element counts (recomputed by an independent helper), and `flops_estimate > 0`.
     - *Verification Test:* `tests/numerical/test_shape_optimizer.py::test_cost_model_matches_actual_cores`
   - [ ] **AC-024:** **Given** identical input and seed, **when** ranking runs twice, **then** the selected candidate and the full ordered candidate list are identical.
-    - *Verification Test:* `tests/unit/test_shape_optimizer_determinism.py`
+    - *Verification Test:* `tests/numerical/test_shape_optimizer.py::test_ranking_is_deterministic`
   - [ ] **AC-025:** **Given** `alignment=8`, **when** a candidate's physical dims are not multiples of 8, **then** the candidate is marked `alignment_ok=False`, penalised or rejected exactly per configuration, and the decision is recorded in `rejected[]` with a reason code.
-    - *Verification Test:* `tests/unit/test_shape_optimizer_alignment.py`
+    - *Verification Test:* `tests/numerical/test_shape_optimizer.py::test_alignment_rejection_is_recorded`
   - [ ] **AC-026:** **Given** a degenerate request (e.g. `d=4` on a prime-length dimension whose padding overhead exceeds the configured `max_padding_overhead`), **when** candidates are enumerated, **then** a typed `NoFeasibleTensorizationError` is raised listing the rejected candidates and their overheads.
-    - *Verification Test:* `tests/unit/test_shape_optimizer_infeasible.py`
+    - *Verification Test:* `tests/numerical/test_shape_optimizer.py::test_infeasible_request_raises_with_context`
 
 ### Feature F-05: TT-SVD / MPO Decomposition
 - **REQ-05:** `math/svd_decomposer.py` implements sequential TT-SVD over paired physical dimensions with configurable truncation (`fixed` rank χ, `energy` η, `tolerance` ε), canonical-form control (`left`, `right`, `balanced`), numerical safeguards (fp32 accumulation, optional fp64 reference, non-finite detection, zero-matrix handling, rank-one boundaries), and exact error accounting.
