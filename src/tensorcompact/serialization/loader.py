@@ -21,8 +21,12 @@ from tensorcompact.core.errors import (
     UnsupportedFormatError,
 )
 from tensorcompact.core.io import read_json_strict
+from tensorcompact.core.provenance import sha256_tensor
 from tensorcompact.math.mpo_linear import MPOLinear
 from tensorcompact.math.tensorize import TensorShape
+from tensorcompact.quantizer.group_quantization import SUPPORTED_BITS, QuantizedTensor
+from tensorcompact.quantizer.hybrid_quant import QuantizedLinear
+from tensorcompact.quantizer.quantization_registry import backends
 from tensorcompact.security.validators import scan_artifact_root
 from tensorcompact.serialization.format_migrations import migrate
 from tensorcompact.serialization.integrity import IntegrityReport, assert_integrity
