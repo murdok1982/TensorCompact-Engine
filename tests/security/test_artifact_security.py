@@ -242,3 +242,32 @@ def test_deeply_nested_json_rejected(compressed_artifact) -> None:  # type: igno
         load_compressed_model(artifact, verify=False)
 
 
+@pytest.mark.security
+def test_non_finite_quantization_scales_rejected() -> None:
+    """VULN-006: NaN scales would poison every dequantized weight."""
+    from tensorcompact.serialization.loader import _check_quantization
+    from tensorcompact.serialization.manifest import LayerRecord, Manifest, QuantRecord
+
+    manifest = Manifest(
+        model_architecture="synthetic",
+        layers={
+            "0": LayerRecord(
+                kind="quantized",
+                tensors=["0.q", "0.scales", "0.zeros"],
+                in_features=16,
+                out_features=16,
+            )
+        },
+        quantization={"0": QuantRecord(bits=8, scheme="affine", group_size=16)},
+    )
+    tensors = {
+        "0.q": __import__("torch").zeros((16, 16), dtype=__import__("torch").uint8),
+        "0.scales": __import__("torch").tensor([float("nan")] * 16),
+        "0.zeros": __import__("torch").zeros(16),
+    }
+    with pytest.raises(ManifestSchemaError) as excinfo:
+        _check_quantization(manifest, tensors)
+    problems = " ".join(str(problem) for problem in excinfo.value.context.get("problems", []))
+    assert "nan" in problems.lower() or "finite" in problems.lower()
+
+
