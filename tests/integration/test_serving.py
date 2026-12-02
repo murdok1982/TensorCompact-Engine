@@ -40,9 +40,13 @@ def _request(
     method: str = "POST",
     path: str = "/generate",
     token: str | None = TOKEN,
+    content_type: str | None = "application/json",
+    extra_headers: dict[str, str] | None = None,
 ) -> tuple[int, dict]:
     connection = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
-    headers = {"Content-Type": "application/json"}
+    headers: dict[str, str] = dict(extra_headers or {})
+    if content_type is not None:
+        headers["Content-Type"] = content_type
     if token:
         headers["Authorization"] = f"Bearer {token}"
     body = None if payload is None else json.dumps(payload)
