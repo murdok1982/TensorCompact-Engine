@@ -44,6 +44,7 @@ def validate(mapping: dict[str, str]) -> list[str]:
     problems: list[str] = []
     for ac, target in mapping.items():
         path_part, _, function = target.partition("::")
+        path_part = path_part.split()[0]
         path = ROOT / path_part
         if not path.is_file():
             problems.append(f"{ac}: missing file {path_part}")
