@@ -344,3 +344,18 @@ def test_symmetric_quantization_rejects_non_finite() -> None:
     weight[0, 0] = float("nan")
     with pytest.raises(NumericalError):
         quantize_symmetric(weight, bits=8, group_size=16)
+
+
+@pytest.mark.security
+def test_manifest_error_names_the_json_pointer(compressed_artifact) -> None:  # type: ignore[no-untyped-def]
+    """AC-111: a schema violation names the offending pointer."""
+    artifact, _ = compressed_artifact
+    manifest_path = artifact / "manifest.json"
+    data = json.loads(manifest_path.read_text())
+    dense = _dense_layer(data)
+    data["layers"][dense]["kind"] = "bogus"
+    manifest_path.write_text(json.dumps(data))
+
+    with pytest.raises(ManifestSchemaError) as excinfo:
+        load_compressed_model(artifact, verify=False)
+    assert "/layers/" in str(excinfo.value)
