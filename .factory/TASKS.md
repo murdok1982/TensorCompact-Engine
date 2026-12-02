@@ -404,16 +404,16 @@
 - **Retries:** `0/3`
 - **Evidence:** BLOCKED: `hardware:cuda_unavailable` — no CUDA device on the development host; must not be marked [x].
 
-- [ ] **TASK-P3-004:** Memory-prediction accuracy measurement
+- [x] **TASK-P3-004:** Memory-prediction accuracy measurement
 - **Owner:** `@systems-engineer` → `@qa-verifier`
 - **Depends On:** `TASK-P3-002`, `TASK-P1-011`
 - **Spec Ref:** `SPEC.md §3 F-03 AC-018`
-- **Target Files:** `tests/performance/test_memory_prediction_accuracy.py`, `benchmarks/reports/memory_prediction.json`
+- **Target Files:** `tests/performance/test_memory_prediction_accuracy.py`, `scripts/measure_decompose_memory.py`, `benchmarks/reports/memory_prediction.json`
 - **Deliverables:** predicted vs measured peak RSS for recorded runs
 - **Acceptance:** `AC-018` (≤ 25% relative error, recorded)
 - **Verification:** `pytest tests/performance/test_memory_prediction_accuracy.py -q -m performance`
 - **Retries:** `0/3`
-- **Evidence:** pending — Memory-prediction accuracy run not yet recorded (needs a full compression run).
+- **Evidence:** 2026-12-02 `pytest tests/performance/test_memory_prediction_accuracy.py -q -m performance` → 1 passed (exit 0). Recorded run: single-layer 4096×4096 fp32 TT-SVD, d=3, in a fresh interpreter. Predicted peak RSS 409,495,142 B (`estimate_resources`), measured 407,158,784 B → relative error 0.57% ≤ 25%. Measurement is isolated in `scripts/measure_decompose_memory.py` because a second run in the same interpreter reuses freed arenas and under-reports. Pair stored in `benchmarks/reports/memory_prediction.json`.
 
 - [x] **TASK-P3-005:** Local integrations: transformers loader, tokenizer, datasets
 - **Owner:** `@ml-engineer` → `@qa-verifier`
