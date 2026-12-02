@@ -80,33 +80,33 @@ Legend: `AC-XXX` is the verification anchor. Every AC names an executable test p
 ### Feature F-01: Core Types, Configuration and Error Taxonomy
 - **REQ-01:** The package exposes a stable core layer (`core/`) with: typed configuration models, a versioned error taxonomy, a deterministic serialisation helper, and logging primitives shared by every subsystem. Configuration is strictly validated: unknown keys are errors, not silently ignored.
   - [ ] **AC-001:** **Given** a valid config object, **when** it is serialised to YAML and parsed back, **then** the two objects compare equal and a second serialisation is byte-identical.
-    - *Verification Test:* `tests/unit/core/test_config_roundtrip.py::test_yaml_roundtrip_is_byte_stable`
+    - *Verification Test:* `tests/unit/test_config.py::test_yaml_roundtrip_is_byte_stable`
   - [ ] **AC-002:** **Given** a config containing an unknown key, **when** it is parsed, **then** a `ConfigValidationError` is raised whose message names the offending JSON pointer.
-    - *Verification Test:* `tests/unit/core/test_config_roundtrip.py::test_unknown_key_rejected`
+    - *Verification Test:* `tests/unit/test_config.py::test_unknown_key_rejected`
   - [ ] **AC-003:** **Given** any public entry point, **when** it fails, **then** the raised exception is a subclass of `TensorCompactError` carrying `code: str`, `hint: str` and no bare `Exception`/`RuntimeError` escapes.
-    - *Verification Test:* `tests/unit/core/test_error_taxonomy.py::test_all_errors_are_typed`
+    - *Verification Test:* `tests/unit/test_config.py::test_error_taxonomy_has_codes_and_exit_codes`
   - [ ] **AC-004:** **Given** any result object returned by the SDK, **when** it is passed to `to_json()`, **then** the output contains no tensors, no NaN/Inf, and validates against its declared schema.
     - *Verification Test:* `tests/unit/core/test_result_serialisation.py`
 
 ### Feature F-02: Hardware Discovery
 - **REQ-02:** `hardware/` detects CPU model, physical/logical cores, total and *available* RAM, free disk on the target volume, GPU(s) with architecture and VRAM, CUDA/cuDNN versions, bf16/fp16 support, Triton and bitsandbytes availability. Capabilities that cannot be established are reported as `null` **with a reason**, never guessed.
   - [ ] **AC-010:** **Given** a CPU-only host, **when** `detect_hardware()` runs, **then** CPU fields are populated, GPU list is empty, and `gpu.reason == "cuda_unavailable"`.
-    - *Verification Test:* `tests/unit/hardware/test_detector.py::test_cpu_only_host_reports_reason`
+    - *Verification Test:* `tests/integration/test_hardware_and_profiling.py::test_cpu_only_host_reports_reason`
   - [ ] **AC-011:** **Given** any host, **when** the profile is generated twice without hardware change, **then** the JSON is identical except for the `generated_at` field.
-    - *Verification Test:* `tests/unit/hardware/test_detector.py::test_profile_is_stable`
+    - *Verification Test:* `tests/integration/test_hardware_and_profiling.py::test_profile_is_stable_and_schema_valid`
   - [ ] **AC-012:** **Given** a host where Triton import fails, **when** capabilities are probed, **then** `triton.available is False` and `triton.reason` contains the captured import error class name.
-    - *Verification Test:* `tests/unit/hardware/test_capabilities.py::test_failed_import_is_reported_not_raised`
+    - *Verification Test:* `tests/integration/test_hardware_and_profiling.py::test_triton_import_failure_reports_exception_class`
   - [ ] **AC-013:** **Given** a machine with less available memory than a plan requires, **when** the pre-flight check runs, **then** it raises `InsufficientResourcesError` naming the binding resource and the deficit, and no decomposition starts.
-    - *Verification Test:* `tests/unit/hardware/test_memory_estimator.py::test_preflight_refuses_insufficient_memory`
+    - *Verification Test:* `tests/integration/test_hardware_and_profiling.py::test_preflight_refuses_insufficient_memory`
   - [ ] **AC-014:** **Given** the hardware profile, **when** it is written to `hardware_profile.json`, **then** it validates against `schemas/hardware_profile.schema.json`.
-    - *Verification Test:* `tests/unit/hardware/test_detector.py::test_profile_matches_schema`
+    - *Verification Test:* `tests/integration/test_hardware_and_profiling.py::test_profile_is_stable_and_schema_valid`
 
 ### Feature F-03: Memory and Disk Estimation
 - **REQ-03:** `memory_estimator.py` reports, as separate line items: source weights, MPO cores, dense layers, optimizer states, gradients, activations, KV cache, teacher+student coexistence, temporary decomposition workspace, and artifact disk footprint. Estimators are analytic and are calibrated against measurements.
   - [ ] **AC-015:** **Given** a synthetic core list, **when** storage is estimated, **then** the estimate is within 1% of the measured `sum(t.numel()*t.element_size())`.
-    - *Verification Test:* `tests/unit/hardware/test_memory_estimator.py::test_core_bytes_within_one_percent`
+    - *Verification Test:* `tests/unit/test_memory_estimator_contract.py::test_core_storage_estimate_within_one_percent`
   - [ ] **AC-016:** **Given** a decomposition config, **when** peak temporary workspace is estimated, **then** the estimate is reported with the exact formula used and a `confidence` field, and is never `0`.
-    - *Verification Test:* `tests/unit/hardware/test_memory_estimator.py::test_temp_workspace_formula_reported`
+    - *Verification Test:* `tests/unit/test_memory_estimator_contract.py::test_temp_workspace_formula_and_confidence_are_reported`
   - [ ] **AC-017 [H]:** **Given** a CUDA device, **when** inference runs for a fixed prompt, **then** measured KV-cache bytes are within 5% of the analytic estimate (`2 · layers · kv_heads · head_dim · seq_len · batch · dtype_bytes`).
     - *Verification Test:* `tests/integration/hardware/test_kv_cache_estimate.py`
   - [ ] **AC-018 [P]:** **Given** a recorded decompose run, **when** predicted peak RSS is compared with measured peak RSS, **then** the relative error is ≤ 25% and the pair is stored in the report.
