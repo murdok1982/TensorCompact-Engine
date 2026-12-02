@@ -441,7 +441,9 @@ tensorcompact bench   --original ./models/qwen2.5-0.5b \
                       --out ./reports/final
 
 # 9. Serve locally (loopback only by default)
-tensorcompact serve --model ./models/qwen-final --port 8765
+tensorcompact serve --model ./models/qwen-final \
+                   --base-model ./models/qwen2.5-0.5b \
+                   --port 8765
 ```
 
 Global options available on every command:
