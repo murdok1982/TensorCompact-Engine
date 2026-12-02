@@ -63,3 +63,10 @@ def test_generate_returns_real_tokens(server_port: int) -> None:
     assert all(isinstance(token, int) and 0 <= token < 64 for token in payload["output_ids"])
 
 
+@pytest.mark.integration
+def test_generation_is_deterministic(server_port: int) -> None:
+    first = _request(server_port, {"input_ids": [4, 5], "max_new_tokens": 3})
+    second = _request(server_port, {"input_ids": [4, 5], "max_new_tokens": 3})
+    assert first == second
+
+
