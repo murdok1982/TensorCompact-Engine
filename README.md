@@ -2,12 +2,19 @@
 
 **Tensor-network (MPO) compression, quality healing and local inference for Large Language Models.**
 
-[![status](https://img.shields.io/badge/status-v0.1.0%20research%20preview-yellow)]() [![tests](https://img.shields.io/badge/tests-217%20passing-brightgreen)]() [![python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)]() [![license](https://img.shields.io/badge/license-Apache--2.0-lightgrey)](LICENSE)
+[![status](https://img.shields.io/badge/status-v0.1.0%20research%20preview-yellow)]() [![tests](https://img.shields.io/badge/tests-236%20passing-brightgreen)]() [![python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)]() [![license](https://img.shields.io/badge/license-Apache--2.0-lightgrey)](LICENSE)
 
 > **Honest status.** v0.1.0 is a *research preview*: the full pipeline works and is tested end-to-end
 > on CPU, but it has **not** been validated on multi-billion-parameter models (this machine has no GPU
 > and 15 GiB of RAM). Every number in this README was measured on the hardware listed in
 > [Measured results](#10-measured-results). Nothing here is copied from a paper.
+>
+> **2.0 program — Phase 0.** The baseline audit, acceptance matrix, performance targets, research
+> backlog and release-readiness verdict live in [`.factory/audit/`](.factory/audit/) and
+> [`.factory/RELEASE_READINESS.md`](.factory/RELEASE_READINESS.md). Phase 0 closed two functional
+> defects (serving never built a generator; `quantize --out` was ignored) and a HIGH
+> artifact-decompression finding. The project is **not** production-ready: GPU paths, real-model
+> quality evaluation and the remaining AC anchors are still open.
 
 ---
 
