@@ -79,6 +79,8 @@ def quantize_symmetric(
     """Symmetric integer quantization (zero-point fixed at 0)."""
     if bits not in SUPPORTED_BITS:
         raise NumericalError(f"unsupported bit width {bits}")
+    if not torch.isfinite(weight).all():
+        raise NumericalError("cannot quantize a tensor containing NaN/Inf")
     g, shape = _groups(weight.float(), group_size)
     qmax = float(2 ** (bits - 1) - 1)
     absmax = g.abs().max(dim=-1, keepdim=True).values
