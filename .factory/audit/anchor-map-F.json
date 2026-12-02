@@ -1,0 +1,98 @@
+{
+  "AC-043": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_mpo_contract_gaps.py::test_als_refinement_is_monotone_and_reports_rejection"
+  },
+  "AC-063": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_mpo_contract_gaps.py::test_state_dict_roundtrip_preserves_forward_and_metadata"
+  },
+  "AC-065": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_mpo_contract_gaps.py::test_artifact_roundtrip_preserves_mpo_forward"
+  },
+  "AC-074": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/numerical/test_contraction_paths.py::test_path_selection_respects_budget"
+  },
+  "AC-082": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/numerical/test_perplexity_reference.py::test_perplexity_matches_hand_computed_reference"
+  },
+  "AC-104": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_pipeline_contract_gaps.py::test_block_scheduler_processes_each_block_once_under_budget"
+  },
+  "AC-107": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_pipeline_contract_gaps.py::test_failed_artifact_write_leaves_no_partial_directory"
+  },
+  "AC-117": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_pipeline_contract_gaps.py::test_trust_remote_code_is_never_allowed"
+  },
+  "AC-133": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/unit/quantizer/test_bnb_availability.py::test_bitsandbytes_absent_uses_labelled_reference_fallback"
+  },
+  "AC-135": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/numerical/test_quantization.py::test_activation_space_reports_output_mse"
+  },
+  "AC-141": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_runtime.py::test_prefill_and_decode_are_measured_separately"
+  },
+  "AC-142": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_runtime.py::test_kv_bytes_reported_separately"
+  },
+  "AC-164": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/unit/test_benchmarks.py::test_failure_report_fabricates_nothing"
+  },
+  "AC-176": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_cli.py::test_verify_good_artifact"
+  },
+  "AC-177": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_cli.py::test_bad_artifact_exits_3"
+  },
+  "AC-187": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/security/test_temp_permissions.py::test_atomic_write_is_owner_only"
+  }
+}
