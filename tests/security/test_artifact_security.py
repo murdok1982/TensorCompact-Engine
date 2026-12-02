@@ -218,3 +218,17 @@ def test_extra_tensor_names_rejected(compressed_artifact) -> None:  # type: igno
     assert "record.tensors" in str(excinfo.value) or "disagree" in str(excinfo.value)
 
 
+@pytest.mark.security
+def test_dunder_layer_name_rejected(compressed_artifact) -> None:  # type: ignore[no-untyped-def]
+    """VULN-008: layer names are walked with getattr/add_module."""
+    artifact, _ = compressed_artifact
+    manifest_path = artifact / "manifest.json"
+    data = json.loads(manifest_path.read_text())
+    name = _dense_layer(data)
+    data["layers"][f"{name}.__class__"] = data["layers"].pop(name)
+    manifest_path.write_text(json.dumps(data))
+
+    with pytest.raises(ManifestSchemaError):
+        load_compressed_model(artifact, verify=False)
+
+
