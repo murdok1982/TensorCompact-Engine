@@ -141,11 +141,21 @@ def _make_handler(state: dict[str, Any]) -> type[BaseHTTPRequestHandler]:
             if generate is None:
                 self._send(503, {"error": "no_model_loaded"})
                 return
+            semaphore = state.get("semaphore")
+            acquired = True
+            if semaphore is not None:
+                acquired = bool(semaphore.acquire(blocking=False))
+                if not acquired:
+                    self._send(429, {"error": "too_many_concurrent_requests"})
+                    return
             try:
                 output = generate([int(token) for token in prompts], max_new_tokens)
             except Exception as exc:  # pragma: no cover - defensive
                 self._send(500, {"error": "generation_failed", "detail": type(exc).__name__})
                 return
+            finally:
+                if semaphore is not None and acquired:
+                    semaphore.release()
             self._send(
                 200,
                 {
