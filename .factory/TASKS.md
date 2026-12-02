@@ -1,13 +1,14 @@
 # AUTONOMOUS EXECUTION BACKLOG
 
 - **Project Name:** TensorCompact-Engine
-- **Current Phase:** `COMPLETED` (Phases 0–7 executed; see `reports/FINAL_REPORT.md`)
-- **Progress:** `82 / 84` tasks verified (`98%`) — 2 blocked on GPU hardware, 0 pending
+- **Current Phase:** `V0.1.0 COMPLETED`; `2.0 PHASE 0 — BASELINE REPAIR IN PROGRESS` (see `.factory/RELEASE_READINESS.md`)
+- **Progress:** `89 / 96` tasks verified (`93%`) — 3 blocked (GPU / real-model assets), 2 pending, 1 in progress, 1 deferred
 - **State Legend:**
   - `- [ ]` Pending (ready once dependencies are `[x]`)
   - `- [~]` In Progress (assigned to an active subagent)
   - `- [x]` Verified Done (`@qa-verifier` approved build + tests + AC with recorded evidence)
   - `- [!]` Failed (reached 3/3 retries — requires `@architect` intervention)
+  - `- [-]` Deferred (explicitly out of the current release, with a re-entry condition)
   - `- [B]` Blocked (env/hardware/dependency precondition unmet — **not** done)
 - **Hardware gate:** tasks marked `GATE: GPU` cannot be verified on the current host (no CUDA device). They stay `[B]` with `reason=hardware:cuda_unavailable` until a GPU runner executes them. They are **never** marked `[x]` from CPU evidence.
 - **Evidence rule:** every `[x]` requires `command` + `exit code` + captured output digest in the **Evidence** line.
