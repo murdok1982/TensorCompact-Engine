@@ -143,3 +143,17 @@ independence rule in `.factory/AGENTS.md §3`. An independent review is recommen
 The mathematics is correct and the engineering is honest: every claim in the README traces to a test
 or a recorded measurement, and every unverified capability is labelled as such. The framework is ready
 for research use on CPU with models up to ~1B parameters, and for GPU validation as the next step.
+
+---
+
+## 8. Addendum — 2026-12-02 (pending tasks closed)
+
+The three non-GPU tasks that were still pending in §4 are now verified. The two GPU-gated tasks
+remain `[B] BLOCKED` and were **not** marked done.
+
+| Task | AC | Result |
+| :--- | :--- | :--- |
+| `TASK-P1-011` decomposition memory harness | `AC-038` | peak **269 549 608 B = 4.02× dense** (bound 8×) |
+| `TASK-P3-004` memory-prediction accuracy | `AC-018` | predicted 409 495 142 B vs measured 407 158 784 B → **0.57%** error |
+| `TASK-P5-008` quantized artifact round-trip | `AC-134` | 10 tests: metadata written, revalidated on load, 7 tamper cases fail closed |
+
