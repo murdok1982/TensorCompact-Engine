@@ -36,3 +36,71 @@ from tensorcompact.math.shape_optimizer import optimize_tensorization  # noqa: E
 from tensorcompact.math.svd_decomposer import RankSpec, tt_svd  # noqa: E402
 
 
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--metric", choices=("rss", "tensor"), default="rss")
+    parser.add_argument("--matrix", type=int, default=4096)
+    parser.add_argument("--order", type=int, default=3)
+    parser.add_argument("--max-rank", type=int, default=32)
+    parser.add_argument("--seed", type=int, default=0)
+    args = parser.parse_args()
+
+    candidate = optimize_tensorization(
+        args.matrix, args.matrix, orders=(args.order,), max_rank=args.max_rank
+    )
+    shape = candidate.shape
+
+    def run() -> dict[str, Any]:
+        torch.manual_seed(args.seed)
+        weight = torch.randn(args.matrix, args.matrix, dtype=torch.float32)
+        result = tt_svd(weight, shape, RankSpec(policy=RankPolicy.FIXED, max_rank=args.max_rank))
+        return {
+            "ranks": list(result.ranks),
+            "relative_error": result.relative_error,
+            "params": result.params,
+            "decomposition_elapsed_s": result.elapsed_s,
+        }
+
+    started = time.perf_counter()
+    if args.metric == "tensor":
+        summary, sample = measure_tensor_peak(run)
+        measurement = {"metric": "tensor_peak", **sample.to_json()}
+    else:
+        summary, rss = measure_peak_rss(run)
+        measurement = {"metric": "rss_delta", **rss.to_json()}
+    elapsed = time.perf_counter() - started
+
+    payload: dict[str, Any] = {
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "environment": {
+            "python": platform.python_version(),
+            "torch": torch.__version__,
+            "platform": platform.platform(),
+            "device": "cpu",
+        },
+        "scenario": {
+            "kind": "single_layer_tt_svd",
+            "matrix": args.matrix,
+            "order": args.order,
+            "max_rank": args.max_rank,
+            "seed": args.seed,
+            "dtype": "float32",
+        },
+        "shape": {
+            "out_factors": list(shape.out_factors),
+            "in_factors": list(shape.in_factors),
+            "padded_out": shape.padded_out,
+            "padded_in": shape.padded_in,
+            "exact": shape.exact,
+        },
+        "decomposition": summary,
+        "measurement": measurement,
+        "wall_elapsed_s": elapsed,
+    }
+    json.dump(payload, sys.stdout, indent=2, sort_keys=True)
+    sys.stdout.write("\n")
+    return 0 if measurement.get("available", True) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
