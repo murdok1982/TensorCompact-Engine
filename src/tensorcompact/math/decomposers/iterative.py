@@ -31,7 +31,8 @@ class LowRankFactorization:
         rejected = False
         for _iteration in range(sweeps):
             u = torch.linalg.lstsq(v, weight.mT).solution.mT
-            v = torch.linalg.lstsq(u, weight).solution
+            # Keep ``v`` in (n, r) orientation so ``u @ v.mT`` stays (m, n).
+            v = torch.linalg.lstsq(u, weight).solution.mT
             new = float(torch.linalg.norm(weight - u @ v.mT))
             history.append(new)
             if new > objective + 1e-6:
