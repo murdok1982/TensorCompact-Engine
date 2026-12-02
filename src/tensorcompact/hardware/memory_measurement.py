@@ -208,3 +208,19 @@ def measure_peak_rss(
     )
 
 
+def relative_error(predicted: float, measured: float) -> float:
+    """``|predicted - measured| / measured``; ``inf`` when measured is zero."""
+    if measured == 0:
+        return float("inf")
+    return abs(predicted - measured) / measured
+
+
+__all__ = [
+    "DEFAULT_INTERVAL_S",
+    "RssSample",
+    "TensorMemorySample",
+    "measure_peak_rss",
+    "measure_tensor_peak",
+    "relative_error",
+    "release_free_memory",
+]
