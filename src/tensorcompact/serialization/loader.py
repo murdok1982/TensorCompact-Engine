@@ -174,6 +174,7 @@ def load_compressed_model(path: Path, *, verify: bool = True) -> LoadedModel:
     tensors = load_file(str(tensor_path), device="cpu")
 
     _check_shapes(manifest, tensors)
+    _check_quantization(manifest, tensors)
 
     config: dict[str, Any] = dict(manifest.config)
     if (root / "config.json").is_file():
@@ -208,6 +209,145 @@ def _check_shapes(manifest: Manifest, tensors: dict[str, torch.Tensor]) -> None:
     if problems:
         raise ManifestSchemaError(
             f"{len(problems)} tensor(s) disagree with the manifest",
+            context={"problems": problems[:10]},
+        )
+
+
+def _check_quantization(manifest: Manifest, tensors: dict[str, torch.Tensor]) -> None:
+    """Cross-check every manifest quantization parameter against the tensors.
+
+    This is AC-134: bits, scheme, group size, zero-point semantics and the
+    content digests must all agree with what was stored. Any disagreement is a
+    corrupt or hand-crafted artifact, so the loader fails closed.
+    """
+    declared = manifest.quantization or {}
+    quantized = {name for name, record in manifest.layers.items() if record.kind == "quantized"}
+    storage_dtypes = {"affine": torch.uint8, "symmetric": torch.int8, "nf4": torch.uint8}
+    problems: list[dict[str, Any]] = []
+
+    for name in sorted(quantized):
+        record = declared.get(name)
+        if record is None:
+            problems.append({"layer": name, "problem": "missing quantization record"})
+            continue
+        q = tensors.get(f"{name}.q")
+        scales = tensors.get(f"{name}.scales")
+        zeros = tensors.get(f"{name}.zeros")
+        if q is None or scales is None or zeros is None:
+            problems.append({"layer": name, "problem": "missing quantization tensor"})
+            continue
+
+        layer = manifest.layers[name]
+        groups = int(scales.numel())
+        expected_groups = layer.out_features * (-(-layer.in_features // record.group_size))
+        expected_dtype = storage_dtypes[record.scheme]
+        if record.bits not in SUPPORTED_BITS:
+            problems.append({"layer": name, "problem": f"unsupported bits {record.bits}"})
+        if q.dim() != 2:
+            problems.append({"layer": name, "problem": f"q must be 2-D, got {q.dim()}-D"})
+        if q.dtype != expected_dtype:
+            problems.append(
+                {
+                    "layer": name,
+                    "problem": "q dtype",
+                    "expected": str(expected_dtype),
+                    "actual": str(q.dtype),
+                }
+            )
+        if int(q.numel()) != groups * record.group_size:
+            problems.append(
+                {
+                    "layer": name,
+                    "problem": "q/group size",
+                    "q_elements": int(q.numel()),
+                    "groups": groups,
+                    "group_size": record.group_size,
+                }
+            )
+        if groups != expected_groups:
+            problems.append(
+                {
+                    "layer": name,
+                    "problem": "group count",
+                    "expected": expected_groups,
+                    "actual": groups,
+                }
+            )
+        if scales.dim() != 1 or int(scales.numel()) != groups:
+            problems.append(
+                {
+                    "layer": name,
+                    "problem": "scales shape",
+                    "shape": list(scales.shape),
+                    "groups": groups,
+                }
+            )
+        if zeros.dim() not in (1, 2) or int(zeros.numel()) != groups:
+            # Affine zero-points are stored as ``(groups, 1)``, scales as ``(groups,)``.
+            problems.append(
+                {
+                    "layer": name,
+                    "problem": "zeros shape",
+                    "shape": list(zeros.shape),
+                    "groups": groups,
+                }
+            )
+        if q.numel():
+            if record.scheme == "symmetric":
+                limit = 2 ** (record.bits - 1) - 1
+                if int(q.max()) > limit or int(q.min()) < -limit - 1:
+                    problems.append(
+                        {
+                            "layer": name,
+                            "problem": "integer range",
+                            "limit": limit,
+                            "min": int(q.min()),
+                            "max": int(q.max()),
+                        }
+                    )
+            else:
+                limit = 2**record.bits - 1
+                if int(q.max()) > limit:
+                    problems.append(
+                        {
+                            "layer": name,
+                            "problem": "integer range",
+                            "limit": limit,
+                            "max": int(q.max()),
+                        }
+                    )
+        if record.scheme in ("symmetric", "nf4") and zeros.numel() and bool(zeros.abs().max() > 0):
+            problems.append(
+                {"layer": name, "problem": f"{record.scheme} requires zero zero-points"}
+            )
+        if not record.scales_sha256:
+            problems.append({"layer": name, "problem": "missing scales_sha256"})
+        elif sha256_tensor(scales) != record.scales_sha256:
+            problems.append({"layer": name, "problem": "scales_sha256 mismatch"})
+        if not record.zero_points_sha256:
+            problems.append({"layer": name, "problem": "missing zero_points_sha256"})
+        elif sha256_tensor(zeros) != record.zero_points_sha256:
+            problems.append({"layer": name, "problem": "zero_points_sha256 mismatch"})
+        if record.backend not in backends:
+            problems.append({"layer": name, "problem": f"unknown backend {record.backend!r}"})
+        else:
+            available, reason = backends.get(record.backend).available()
+            if not available and not record.reference_fallback:
+                problems.append(
+                    {
+                        "layer": name,
+                        "problem": "backend unavailable without fallback",
+                        "reason": reason,
+                    }
+                )
+
+    for name in sorted(set(declared) - quantized):
+        problems.append({"layer": name, "problem": "record for a non-quantized layer"})
+
+    if problems:
+        raise ManifestSchemaError(
+            f"{len(problems)} quantization parameter(s) disagree with the stored tensors",
+            hint="Re-quantize and re-save the artifact; do not edit manifest.json by hand.",
             context={"problems": problems[:10]},
         )
 
