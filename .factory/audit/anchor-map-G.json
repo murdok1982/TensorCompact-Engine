@@ -1,0 +1,80 @@
+{
+  "AC-004": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/unit/core/test_result_serialisation.py::test_decomposition_result_is_finite_and_schema_valid"
+  },
+  "AC-072": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_compile_backend_equivalence.py::test_compile_backend_matches_eager_or_reports_unavailable"
+  },
+  "AC-075": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/performance/test_mpo_vs_dense.py::test_mpo_vs_dense_reports_both_measurements"
+  },
+  "AC-076": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/unit/test_benchmarks.py::test_mpo_slower_flag_and_no_acceleration_claim"
+  },
+  "AC-093": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/unit/test_planner.py::test_objective_profiles_are_recorded_and_can_change_the_plan"
+  },
+  "AC-111": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/security/test_artifact_security.py::test_manifest_error_names_the_json_pointer"
+  },
+  "AC-151": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/unit/test_experiments.py::test_identical_runs_share_config_and_environment"
+  },
+  "AC-152": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/unit/test_experiments.py::test_resume_guards_compare_config_and_source_hashes"
+  },
+  "AC-153": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/unit/test_experiments.py::test_comparison_reports_deltas"
+  },
+  "AC-161": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/unit/test_benchmarks.py::test_offline_dataset_is_never_downloaded"
+  },
+  "AC-165": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/unit/test_experiments.py::test_cross_hardware_runs_are_flagged"
+  },
+  "AC-174": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/unit/test_logging.py::test_json_logging_emits_one_object_per_line"
+  },
+  "AC-178": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_cli.py::test_compress_delegates_to_the_sdk"
+  }
+}
