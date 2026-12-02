@@ -15,6 +15,7 @@ import pytest
 
 from tensorcompact.core.errors import ConfigValidationError
 from tensorcompact.runtime.serving import serve, serve_in_thread
+from tensorcompact.serialization.loader import load_compressed_model
 
 TOKEN = "test-token"
 
@@ -25,7 +26,9 @@ def server_port(  # type: ignore[no-untyped-def]
     tiny_saved_model,
 ) -> Iterator[int]:
     artifact, _result = compressed_artifact
-    server = serve_in_thread(artifact, base_model=tiny_saved_model, token=TOKEN)
+    server = serve_in_thread(
+        load_compressed_model(artifact), base_model=tiny_saved_model, token=TOKEN
+    )
     try:
         yield int(server.server_address[1])
     finally:
@@ -152,7 +155,7 @@ def test_invalid_requests_are_rejected(server_port: int, payload: dict) -> None:
 def test_serve_refuses_without_base_model(tmp_path: Path, compressed_artifact) -> None:  # type: ignore[no-untyped-def]
     artifact, _result = compressed_artifact
     with pytest.raises(ConfigValidationError):
-        serve(artifact)
+        serve(load_compressed_model(artifact))
 
 
 @pytest.mark.integration
