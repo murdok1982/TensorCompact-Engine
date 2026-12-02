@@ -101,3 +101,61 @@ class RssSample:
         }
 
 
+def _peak_from_timeline(events: Any) -> tuple[int, int, int]:
+    """Fold allocator create/destroy events into ``(peak, final, count)``."""
+    from torch.profiler._memory_profiler import Action
+
+    ordered = sorted(
+        (event for event in events if len(event) >= 4),
+        key=lambda event: (event[0], 0 if event[1] is Action.DESTROY else 1),
+    )
+    live = 0
+    peak = 0
+    count = 0
+    for _timestamp, action, _key, size in ordered:
+        if action is Action.DESTROY:
+            live -= int(size)
+        else:
+            live += int(size)
+            count += 1
+        peak = max(peak, live)
+    return max(peak, 0), max(live, 0), count
+
+
+def measure_tensor_peak(fn: Callable[[], T]) -> tuple[T, TensorMemorySample]:
+    """Run ``fn`` and return ``(result, peak live tensor bytes)``.
+
+    The profiler's memory timeline is private API. If the installed torch build
+    does not expose it, the sample is returned as unavailable rather than
+    guessed; callers must fail their bound check explicitly.
+    """
+    try:
+        from torch.profiler import ProfilerActivity, profile
+        from torch.profiler._memory_profiler import MemoryProfile
+    except ImportError as exc:  # pragma: no cover - old torch without profiler memory
+        result = fn()
+        return result, TensorMemorySample(
+            peak_bytes=0,
+            final_bytes=0,
+            allocations=0,
+            available=False,
+            reason=f"profiler_memory_unavailable:{type(exc).__name__}",
+        )
+
+    release_free_memory()
+    with profile(activities=[ProfilerActivity.CPU], profile_memory=True) as prof:
+        result = fn()
+    try:
+        profile_view = MemoryProfile(prof.profiler.kineto_results)
+        peak, final, allocations = _peak_from_timeline(profile_view.timeline)
+    except (AttributeError, RuntimeError, TypeError, ValueError) as exc:  # pragma: no cover
+        return result, TensorMemorySample(
+            peak_bytes=0,
+            final_bytes=0,
+            allocations=0,
+            available=False,
+            reason=f"profiler_timeline_failed:{type(exc).__name__}",
+        )
+    return result, TensorMemorySample(peak_bytes=peak, final_bytes=final, allocations=allocations)
+
+
