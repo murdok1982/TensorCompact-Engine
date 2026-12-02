@@ -348,7 +348,7 @@ Verify:
 ```bash
 tensorcompact doctor
 tensorcompact version
-python -m pytest -q -m "not gpu and not slow"   # 205 tests
+python -m pytest -q -m "not gpu and not slow"   # 217 tests
 ```
 
 ### Optional extras
