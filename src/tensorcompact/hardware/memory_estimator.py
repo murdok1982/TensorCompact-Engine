@@ -165,6 +165,16 @@ def assert_resources_available(
             )
 
 
+def estimate_core_bytes(cores: list[Any], *, dtype_bytes: int | None = None) -> int:
+    """Storage of a concrete core list; exact when ``dtype_bytes`` is omitted."""
+    total = 0
+    for core in cores:
+        elements = int(core.numel())
+        element_size = dtype_bytes if dtype_bytes is not None else int(core.element_size())
+        total += elements * element_size
+    return total
+
+
 def layers_for(tensor_shape_pairs: list[tuple[int, int]], dtype: str = "float32") -> int:
     """Utility: total element count for a list of ``(out, in)`` layer shapes."""
     return sum(int(m) * int(n) for m, n in tensor_shape_pairs)
