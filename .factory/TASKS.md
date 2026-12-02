@@ -731,15 +731,15 @@
 - **Retries:** `0/3`
 - **Evidence:** `pytest tests/numerical/test_quantization.py -q` → pass (test file `tests/numerical/test_quantization.py`); full suite 205 passed on 2026-12-01.
 
-- [ ] **TASK-P5-008:** Quantized artifact round-trip
+- [x] **TASK-P5-008:** Quantized artifact round-trip
 - **Owner:** `@quant-engineer` → `@qa-verifier`
 - **Depends On:** `TASK-P5-007`, `TASK-P4-003`
 - **Spec Ref:** `SPEC.md §3 F-15 AC-134`
-- **Target Files:** `tests/integration/test_quantized_roundtrip.py`
+- **Target Files:** `tests/integration/test_quantized_roundtrip.py`, `src/tensorcompact/serialization/{manifest,serializer,loader}.py`, `src/tensorcompact/cli.py`
 - **Deliverables:** quantization metadata written into the manifest and re-validated on load
 - **Acceptance:** `AC-134`
 - **Verification:** `pytest tests/integration/test_quantized_roundtrip.py -q`
-- **Evidence:** pending — Quantized-artifact round-trip through the manifest is not yet wired; quantization itself is verified.
+- **Evidence:** 2026-12-02 `pytest tests/integration/test_quantized_roundtrip.py -q` → 10 passed (exit 0). `LayerRecord.kind` gained `quantized`; `QuantRecord` now carries bits/scheme/group size plus SHA-256 digests of scales and zero-points and the backend/fallback flags. The loader cross-checks bits, scheme, storage dtype, integer range, group count, buffer shapes, zero-point convention and both digests against the stored tensors, failing closed on any mismatch (verified by 6 tamper cases + missing-record case). `serializer.collect_tensors` writes the metadata, `LoadedModel.materialise` rebuilds a `QuantizedLinear`, and `tensorcompact quantize --out` now persists a loadable artifact instead of ignoring `--out`.
 - **Retries:** `0/3`
 
 ---
