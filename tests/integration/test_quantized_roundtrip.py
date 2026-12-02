@@ -139,3 +139,16 @@ def test_tampered_quantization_parameter_fails_closed(
     assert "quantization" in str(excinfo.value).lower()
 
 
+@pytest.mark.integration
+def test_missing_quantization_record_fails_closed(quantized_artifact) -> None:  # type: ignore[no-untyped-def]
+    artifact, _original0, _original2 = quantized_artifact
+    manifest_path = artifact / "manifest.json"
+    raw = json.loads(manifest_path.read_text(encoding="utf-8"))
+    del raw["quantization"]["0"]
+    manifest_path.write_text(json.dumps(raw), encoding="utf-8")
+
+    with pytest.raises(ManifestSchemaError) as excinfo:
+        load_compressed_model(artifact)
+    assert "quantization" in str(excinfo.value).lower()
+
+
