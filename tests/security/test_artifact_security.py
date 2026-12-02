@@ -233,6 +233,48 @@ def test_dunder_layer_name_rejected(compressed_artifact) -> None:  # type: ignor
 
 
 @pytest.mark.security
+def test_reserved_module_attribute_name_rejected(compressed_artifact) -> None:  # type: ignore[no-untyped-def]
+    """VULN-008: names colliding with nn.Module attributes break add_module."""
+    artifact, _ = compressed_artifact
+    manifest_path = artifact / "manifest.json"
+    data = json.loads(manifest_path.read_text())
+    name = _dense_layer(data)
+    data["layers"][f"training.{name}"] = data["layers"].pop(name)
+    manifest_path.write_text(json.dumps(data))
+
+    with pytest.raises(ManifestSchemaError):
+        load_compressed_model(artifact, verify=False)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("in_factors", [2, 2, 1]),
+        ("in_factors", [0, 4]),
+        ("padded_out", 8),
+    ],
+)
+def test_padding_metadata_is_range_validated(field: str, value: object) -> None:
+    """VULN-016: malformed padding factors must not reach zip(strict=True)."""
+    from pydantic import ValidationError
+
+    from tensorcompact.serialization.manifest import PaddingRecord
+
+    payload: dict = {
+        "logical_in": 4,
+        "logical_out": 4,
+        "padded_in": 4,
+        "padded_out": 4,
+        "in_factors": [2, 2],
+        "out_factors": [2, 2],
+    }
+    payload[field] = value
+    with pytest.raises(ValidationError):
+        PaddingRecord(**payload)
+
+
+@pytest.mark.security
 def test_deeply_nested_json_rejected(compressed_artifact) -> None:  # type: ignore[no-untyped-def]
     """VULN-010: RecursionError must become a typed manifest error."""
     artifact, _ = compressed_artifact
