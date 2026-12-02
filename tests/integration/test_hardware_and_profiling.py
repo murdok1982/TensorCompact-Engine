@@ -32,12 +32,49 @@ def test_cpu_only_host_reports_reason() -> None:
 
 @pytest.mark.unit
 def test_profile_is_stable_and_schema_valid() -> None:
+    import json
+    from pathlib import Path
+
+    import jsonschema
+
     first = detect_hardware().to_json()
     second = detect_hardware().to_json()
     first.pop("generated_at")
     second.pop("generated_at")
     assert first == second
     HardwareProfile.model_validate(first)
+    schema = json.loads(
+        (
+            Path(__file__).resolve().parents[2] / "schemas" / "hardware_profile.schema.json"
+        ).read_text()
+    )
+    jsonschema.validate(first, schema)
+
+
+@pytest.mark.unit
+def test_triton_import_failure_reports_exception_class(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """AC-012: a captured import error class name must be reported, not raised."""
+    import builtins
+    import importlib.util
+
+    import torch
+
+    from tensorcompact.hardware.backend_capabilities import probe_triton
+
+    real_import = builtins.__import__
+
+    def fake_import(name, *args, **kwargs):  # type: ignore[no-untyped-def]
+        if name == "triton":
+            raise ImportError("simulated triton failure")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: object())
+    monkeypatch.setattr(builtins, "__import__", fake_import)
+
+    capability = probe_triton()
+    assert capability.available is False
+    assert "ImportError" in (capability.reason or "")
 
 
 @pytest.mark.unit
