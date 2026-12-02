@@ -5,18 +5,18 @@ This file is a **summary**. The authoritative report is `.factory/SECURITY_AUDIT
 
 ## Counts at `bfc0497`
 
-| Severity | Total | Remediated (pending re-audit) | Still open in audit |
+| Severity | Total | Verified | Still open |
 | :--- | ---: | ---: | ---: |
 | CRITICAL | 0 | 0 | 0 |
 | HIGH | 1 | 1 | 0 |
-| MEDIUM | 6 | 6 | 0 |
-| LOW | 8 | 4 | 4 (1 accepted) |
+| MEDIUM | 7 | 7 | 0 |
+| LOW | 9 | 3 | 4 (1 partial, 2 accepted, 3 open) |
 | **Exit-gate blockers** | **1** | **1** | **0** |
 
-The single HIGH finding (`VULN-004`, manifest geometry trusted → decompression bomb) and the
-MEDIUM fail-open findings (`VULN-005..008`) were remediated in the Phase-0 working tree and are being
-re-verified by the same independent auditor. Low-severity items (`VULN-009`, `VULN-011`, `VULN-014`,
-`VULN-015`) remain documented; none is release-blocking under the project's gate rule.
+The HIGH finding (`VULN-004`) and all seven MEDIUM findings (`VULN-001/002/005/006/007/008/017`)
+were remediated and **independently verified at code HEAD `1f24b06`** (`APPROVED FOR RESEARCH USE`).
+Low residuals remain documented: `VULN-012` (only `q` digest with `verify=False`), `VULN-009`,
+`VULN-011`, `VULN-014`; `VULN-003`/`VULN-015` are accepted. None is release-blocking under the gate.
 
 ## Remediations implemented
 
@@ -48,7 +48,7 @@ files (accepted local-attacker scenario), no independent re-review of the pre-ex
 
 ## Conditions
 
-1. Independent re-audit of the remediations must pass before the sign-off returns to `APPROVED`.
+1. Independent re-audit of the remediations passed on 2026-12-02 (`APPROVED FOR RESEARCH USE`).
 2. `pip-audit` must run against a resolved environment in CI (the editable project cannot be audited
    directly).
 3. GPU/Triton paths remain unverified and must stay disabled in production.
