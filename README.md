@@ -667,7 +667,7 @@ TensorCompact-Engine/
 # Format, lint, types, tests
 ruff format --check .
 ruff check .
-mypy                       # strict, 126 source files
+mypy                       # strict, 131 source files
 pytest -q -m "not gpu and not slow"
 
 # Contract integrity (the specification is executable)
