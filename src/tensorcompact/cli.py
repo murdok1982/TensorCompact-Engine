@@ -283,6 +283,7 @@ def compress(
             config=cfg_dict,
             model_architecture=str(cfg_dict.get("model_type", "unknown")),
             seed=STATE["seed"],
+            source_dir=model,
         )
         return result.to_json()
 
