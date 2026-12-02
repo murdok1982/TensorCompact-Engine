@@ -271,3 +271,15 @@ def test_non_finite_quantization_scales_rejected() -> None:
     assert "nan" in problems.lower() or "finite" in problems.lower()
 
 
+@pytest.mark.unit
+def test_symmetric_quantization_rejects_non_finite() -> None:
+    """VULN-013: symmetric path must fail closed on NaN/Inf like the affine path."""
+    import torch
+
+    from tensorcompact.core.errors import NumericalError
+    from tensorcompact.quantizer.group_quantization import quantize_symmetric
+
+    weight = torch.ones(16, 16)
+    weight[0, 0] = float("nan")
+    with pytest.raises(NumericalError):
+        quantize_symmetric(weight, bits=8, group_size=16)
