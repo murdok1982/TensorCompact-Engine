@@ -70,3 +70,33 @@ def test_generation_is_deterministic(server_port: int) -> None:
     assert first == second
 
 
+@pytest.mark.integration
+def test_generate_requires_bearer_token(server_port: int) -> None:
+    status, payload = _request(server_port, {"input_ids": [1]}, token=None)
+    assert status == 401
+    assert payload["error"] == "unauthorised"
+
+
+@pytest.mark.integration
+def test_health_endpoint(server_port: int) -> None:
+    status, payload = _request(server_port, None, method="GET", path="/health")
+    assert status == 200
+    assert payload["status"] == "ok"
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"input_ids": []},
+        {"input_ids": [-1]},
+        {"input_ids": [1], "max_new_tokens": 0},
+        {"input_ids": [1], "max_new_tokens": 10_000},
+    ],
+)
+def test_invalid_requests_are_rejected(server_port: int, payload: dict) -> None:
+    status, _body = _request(server_port, payload)
+    assert status == 422
+
+
