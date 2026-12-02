@@ -18,6 +18,7 @@ from tensorcompact.cli import app
 from tensorcompact.core.config import GenerationConfig
 from tensorcompact.runtime.execution_engine import build_runtime_model
 from tensorcompact.runtime.generation_engine import generate
+from tensorcompact.serialization.loader import load_compressed_model
 
 
 @pytest.mark.integration
@@ -44,8 +45,8 @@ def test_quantized_generation_completes_and_reports_delta(  # type: ignore[no-un
     )
     assert invocation.exit_code == 0, invocation.output
 
-    fp_runtime = build_runtime_model(artifact, copy.deepcopy(tiny_model))
-    q_runtime = build_runtime_model(quantized, copy.deepcopy(tiny_model))
+    fp_runtime = build_runtime_model(load_compressed_model(artifact), copy.deepcopy(tiny_model))
+    q_runtime = build_runtime_model(load_compressed_model(quantized), copy.deepcopy(tiny_model))
     assert q_runtime.stats()["quantized_layers"] >= 1
 
     config = GenerationConfig(max_new_tokens=4, greedy=True)
