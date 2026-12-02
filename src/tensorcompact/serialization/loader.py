@@ -61,6 +61,31 @@ class LoadedModel:
                     linear.bias.copy_(bias)
             return linear
 
+        if record.kind == "quantized":
+            params = self.manifest.quantization
+            quant = params.get(name) if params else None
+            if quant is None:
+                raise ManifestSchemaError(
+                    f"quantized layer {name!r} has no quantization record",
+                    hint="Regenerate the artifact with the current serializer.",
+                )
+            bias = self.tensors.get(f"{name}.bias")
+            return QuantizedLinear(
+                QuantizedTensor(
+                    q=self.tensors[f"{name}.q"],
+                    scales=self.tensors[f"{name}.scales"],
+                    zeros=self.tensors[f"{name}.zeros"],
+                    bits=quant.bits,
+                    group_size=quant.group_size,
+                    scheme=quant.scheme,
+                    shape=(record.out_features, record.in_features),
+                ),
+                in_features=record.in_features,
+                out_features=record.out_features,
+                bias=bias,
+                backend_name=quant.backend,
+            )
+
         padding = self.manifest.padding_metadata[name]
         shape = TensorShape(
             order=len(padding.out_factors),
