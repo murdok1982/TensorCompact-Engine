@@ -54,7 +54,9 @@ def _swap_modules(base_model: torch.nn.Module, loaded: LoadedModel) -> list[str]
         parent = base_model if not parent_name else name_to_module.get(parent_name)
         if parent is None:
             continue
-        setattr(parent, leaf, new_module)
+        # ``add_module`` cannot shadow ``training``/``forward``/... the way
+        # ``setattr`` can (VULN-008).
+        parent.add_module(leaf, new_module)
         replaced.append(name)
     return replaced
 
