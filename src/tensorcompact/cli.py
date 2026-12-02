@@ -342,17 +342,40 @@ def quantize(
     from tensorcompact.core.config import QuantPolicy
     from tensorcompact.quantizer.hybrid_quant import apply_policy
     from tensorcompact.serialization.loader import load_compressed_model
+    from tensorcompact.serialization.serializer import save_compressed_model
 
     def run() -> dict[str, Any]:
         import torch
 
         loaded = load_compressed_model(model)
-        modules = torch.nn.ModuleDict(
-            {name.replace(".", "_"): loaded.materialise(name) for name in loaded.layer_names()}
-        )
+        # Rebuild the module tree so dotted names survive quantization and the
+        # new manifest describes exactly the tensors that will be written.
+        container = torch.nn.Module()
+        for layer_name in loaded.layer_names():
+            node = container
+            parts = layer_name.split(".")
+            for part in parts[:-1]:
+                child = getattr(node, part, None)
+                if child is None:
+                    child = torch.nn.Module()
+                    node.add_module(part, child)
+                node = child
+            node.add_module(parts[-1], loaded.materialise(layer_name))
+
         policy = QuantPolicy(dense_default=precision)  # type: ignore[arg-type]
-        result = apply_policy(modules, policy, backend=backend)
-        return result.to_json()
+        result = apply_policy(container, policy, backend=backend)
+        manifest = save_compressed_model(
+            container,
+            out,
+            config=loaded.config or None,
+            model_architecture=loaded.manifest.model_architecture,
+            seed=loaded.manifest.provenance.seed,
+        )
+        payload = result.to_json()
+        payload["output"] = str(out)
+        payload["layers_saved"] = len(manifest.layers)
+        payload["quantized_layers"] = len(manifest.quantization or {})
+        return payload
 
     result = _guard(run)
     typer.echo(json.dumps(result, indent=2, sort_keys=True))
