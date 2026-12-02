@@ -57,6 +57,12 @@ class LoadedModel:
 
     def materialise(self, name: str) -> torch.nn.Module:
         record = self.manifest.layers[name]
+        if int(record.in_features) * int(record.out_features) > MAX_LAYER_ELEMENTS:
+            raise ManifestSchemaError(
+                f"layer {name!r} declares {record.in_features}x{record.out_features} elements, "
+                f"above the {MAX_LAYER_ELEMENTS} budget",
+                hint="Reject the artifact; do not attempt the allocation.",
+            )
         if record.kind == "dense":
             weight = self.tensors[f"{name}.weight"]
             bias = self.tensors.get(f"{name}.bias")
