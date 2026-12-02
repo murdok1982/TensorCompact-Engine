@@ -35,16 +35,36 @@ MANIFEST_FILE = "manifest.json"
 CONFIG_FILE = "config.json"
 
 
-def _is_mpo(module: torch.nn.Module) -> bool:
+def _is_mpo(module: torch.nn.Module) -> TypeGuard[MPOLinear]:
     return isinstance(module, MPOLinear)
+
+
+def _is_quantized(module: torch.nn.Module) -> TypeGuard[QuantizedLinear]:
+    return isinstance(module, QuantizedLinear)
+
+
+def _quant_record(module: QuantizedLinear) -> QuantRecord:
+    """Describe a quantized layer with content anchors for its side buffers."""
+    return QuantRecord.model_validate(
+        {
+            "bits": module.qt.bits,
+            "scheme": module.qt.scheme,
+            "group_size": module.qt.group_size,
+            "scales_sha256": sha256_tensor(module.scales),
+            "zero_points_sha256": sha256_tensor(module.zeros),
+            "backend": module.backend_name,
+            "reference_fallback": module.reference_fallback,
+        }
+    )
 
 
 def collect_tensors(
     model: torch.nn.Module,
-) -> tuple[dict[str, torch.Tensor], dict[str, LayerRecord]]:
-    """Flatten a model into ``{name: tensor}`` plus per-layer records."""
+) -> tuple[dict[str, torch.Tensor], dict[str, LayerRecord], dict[str, QuantRecord]]:
+    """Flatten a model into ``{name: tensor}``, layer records and quant records."""
     tensors: dict[str, torch.Tensor] = {}
     layers: dict[str, LayerRecord] = {}
+    quantization: dict[str, QuantRecord] = {}
     for name, module in model.named_modules():
         if not name:
             continue
@@ -82,7 +102,13 @@ def collect_tensors(
                 out_features=int(module.out_features),
                 has_bias=has_bias,
             )
-    return tensors, layers
+    return tensors, layers, quantization
+
+
+def _storage_label(module: torch.nn.Module) -> str:
+    if _is_quantized(module):
+        return "nf4" if module.qt.scheme == "nf4" else f"int{module.qt.bits}"
+    return "bf16" if _is_mpo(module) else "fp32"
 
 
 def build_manifest(
@@ -94,7 +120,7 @@ def build_manifest(
     metadata: dict[str, Any] | None = None,
     seed: int = 0,
 ) -> tuple[Manifest, dict[str, torch.Tensor]]:
-    tensors, layers = collect_tensors(model)
+    tensors, layers, quantization = collect_tensors(model)
 
     manifest = Manifest(
         model_architecture=model_architecture,
