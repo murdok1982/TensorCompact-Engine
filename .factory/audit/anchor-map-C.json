@@ -1,0 +1,130 @@
+{
+  "AC-071": {
+    "test": "tests/numerical/test_contraction_paths.py::test_unavailable_backend_raises_instead_of_falling_back",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts strict=True raises BackendUnavailableError and strict=False returns eager with Capability.reason='substituted_for:triton'. The substitution is reported by resolve_backend's returned Capability, not by contract()'s tensor result; no result-object field exists."
+  },
+  "AC-072": {
+    "unmapped": true,
+    "reason": "No test exercises the compile backend: grep for CompileBackend/Backend.COMPILE in tests/ returns nothing and tests/integration/test_compile_backend_equivalence.py does not exist."
+  },
+  "AC-076": {
+    "unmapped": true,
+    "reason": "tests/unit/test_benchmarks.py::test_mpo_slower_flag_is_honest only asserts isinstance(report.mpo_slower_than_dense, bool). It never constructs the MPO-slower case, never asserts the value is true, and never inspects the markdown for acceleration claims."
+  },
+  "AC-080": {
+    "test": "tests/integration/test_hardware_and_profiling.py::test_activation_collector_restores_model",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts weight_fingerprint equality and forward-hook count equality after collection. Module count, dtypes and requires_grad flags are not asserted."
+  },
+  "AC-081": {
+    "test": "tests/integration/test_pipeline_synthetic.py::test_inspect_finds_every_projection",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts 7 projections per block and attention['kind']=='mqa' (kv_heads==1) on the single Qwen2 fixture. No Llama MHA / Qwen2 GQA / Mistral-Phi fixtures, and individual q,k,v,o,gate,up,down names are only implied by the count."
+  },
+  "AC-082": {
+    "unmapped": true,
+    "reason": "No independent perplexity reference test exists. tests/integration/test_pipeline_tiny_hf.py only asserts after.perplexity > 0 and that the delta is not NaN; it does not compare against a reference implementation within 1e-4."
+  },
+  "AC-083": {
+    "test": "tests/integration/test_hardware_and_profiling.py::test_sensitivity_report_schema_and_resume",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts every probe has non-None delta_ppl and kl, and validates the report through Pydantic save/load. Dataset SHA-256 and seed are populated but not explicitly asserted."
+  },
+  "AC-084": {
+    "test": "tests/integration/test_hardware_and_profiling.py::test_activation_collector_restores_model",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "weight_fingerprint (SHA-256 of all parameter tensors) is identical before and after profiling, which is stronger than the max_abs_delta==0.0 formulation."
+  },
+  "AC-085": {
+    "test": "tests/integration/test_hardware_and_profiling.py::test_calibration_loader_is_deterministic",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts identical sample order and dataset SHA-256 across two loads with seed=7. The --offline network-attempt clause is not asserted here (OfflineViolationError is covered separately by the offline guard tests)."
+  },
+  "AC-086": {
+    "test": "tests/integration/test_hardware_and_profiling.py::test_no_fabricated_sensitivity_for_unprobed_ranks",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts an unprobed rank keeps delta_ppl=None with reason='not_probed' and that best_rank() refuses to synthesise a rank."
+  },
+  "AC-087": {
+    "unmapped": true,
+    "reason": "No real resume test: test_sensitivity_report_schema_and_resume writes a checkpoint but never resumes from it, and there are no call counters or IncompatibleResumeError assertions. tests/integration/test_sensitivity_resume.py does not exist."
+  },
+  "AC-090": {
+    "test": "tests/unit/test_planner.py::test_plan_is_deterministic",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts equal plan_id and byte-identical dumped YAML for two allocations with the same report/config/seed (plan_sha256 equality is additionally covered by test_plan_roundtrips_through_yaml)."
+  },
+  "AC-091": {
+    "test": "tests/unit/test_planner.py::test_infeasible_target_raises_with_binding_constraint",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts InfeasiblePlanError with a non-empty binding_constraint and a 'best_achievable' value in context. The requested value is present in context but not asserted directly."
+  },
+  "AC-092": {
+    "test": "tests/unit/test_planner.py::test_pareto_front_is_non_dominated",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts assert_non_dominated(front) over all objectives and that a dominated point is excluded from the front."
+  },
+  "AC-093": {
+    "unmapped": true,
+    "reason": "test_objective_profiles_differ only compares two Profile constants (target_reduction and weight_params). It never applies the five profiles to a candidate pool, never compares selected plans, and CompressionPlan has no field recording profile weights."
+  },
+  "AC-094": {
+    "test": "tests/unit/test_planner.py::test_summary_metrics_are_separate",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts parameter_reduction, serialized_size_reduction and before/after totals are separate fields. peak_memory_reduction exists in PlanSummary but is not asserted by this test."
+  },
+  "AC-095": {
+    "test": "tests/unit/test_planner.py::test_skipped_layers_carry_a_reason",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts every skipped layer carries a reason and appears in summary.skipped_layers."
+  },
+  "AC-096": {
+    "test": "tests/unit/test_planner.py::test_plan_provenance_is_complete",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts algorithm, seed, candidate_count and created_with['torch']. software is populated by finalise() but not asserted; there is no search-space-bounds field in the plan schema."
+  },
+  "AC-100": {
+    "test": "tests/integration/test_pipeline_synthetic.py::test_artifact_is_smaller_and_loads",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "After a real compress+solve, asserts stats['mpo_layers'] == 7 * num_blocks, i.e. only the eligible projections were replaced. Embeddings/lm_head staying dense and tied embeddings staying tied are not directly asserted."
+  },
+  "AC-101": {
+    "test": "tests/integration/test_pipeline_synthetic.py::test_in_place_flag_is_explicit",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts SHA-256 of the source model parameters is unchanged after compress_model(in_place=False). The source config hash is not compared."
+  },
+  "AC-104": {
+    "unmapped": true,
+    "reason": "No block-offloading test exists: grep for BlockOffload/offload in tests/ returns nothing and tests/integration/test_block_offloading.py does not exist. src/tensorcompact/surgeon/block_offloader.py is only a re-export."
+  },
+  "AC-105": {
+    "test": "tests/integration/test_pipeline_synthetic.py::test_unknown_architecture_raises_without_mutation",
+    "exit": 0,
+    "evidence": "1 passed",
+    "note": "Asserts UnsupportedArchitectureError from discover_projections on an unknown model_type; that call is read-only. The class name in the message and 'no partial modification' are not asserted."
+  },
+  "AC-106": {
+    "unmapped": true,
+    "reason": "No test checks preserved artifact metadata: grep for tokenizer/generation_config/attention implementation in tests/ returns nothing, and tests/integration/test_artifact_metadata_preserved.py does not exist."
+  },
+  "AC-107": {
+    "unmapped": true,
+    "reason": "No test simulates a crash/kill mid-compression or asserts that no partial artifact directory remains; AtomicDirectory and private_tmpdir are exercised only indirectly by successful writes. tests/integration/test_atomic_artifact_write.py does not exist."
+  }
+}
