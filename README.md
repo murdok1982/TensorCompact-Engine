@@ -52,7 +52,8 @@ The framework then:
 * **plans** a per-layer rank allocation under your quality/memory/latency budget,
 * **compresses** with TT-SVD or an activation-aware variant,
 * **heals** the damage with knowledge distillation,
-* **quantizes** dense layers, keeping MPO cores in a safe dtype,
+* **quantizes** dense layers, keeping MPO cores in a safe dtype and writing the
+  quantization parameters (bits, scheme, group size, scale/zero-point digests) into the manifest,
 * **verifies** integrity, **benchmarks**, and **serves** the result locally.
 
 ```mermaid
