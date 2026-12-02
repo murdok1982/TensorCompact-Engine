@@ -81,18 +81,25 @@ def report_id(report: SensitivityReport) -> str:
     )
 
 
-def write_checkpoint(path: Path, completed: dict[str, Any]) -> None:
-    atomic_write_json(path, {"version": 1, "completed": completed})
+def write_checkpoint(path: Path, completed: dict[str, Any], signature: str | None = None) -> None:
+    atomic_write_json(path, {"version": 2, "signature": signature, "completed": completed})
 
 
-def read_checkpoint(path: Path) -> dict[str, Any]:
+def read_checkpoint_header(path: Path) -> tuple[str | None, dict[str, Any]]:
+    """Return ``(signature, completed)``; tolerates the legacy v1 format."""
     if not path.is_file():
-        return {}
+        return None, {}
     try:
         data = read_json_strict(path)
     except (ValueError, json.JSONDecodeError):
-        return {}
-    return data.get("completed", {}) if isinstance(data, dict) else {}
+        return None, {}
+    if not isinstance(data, dict):
+        return None, {}
+    return data.get("signature"), data.get("completed", {})
+
+
+def read_checkpoint(path: Path) -> dict[str, Any]:
+    return read_checkpoint_header(path)[1]
 
 
 def make_report(
