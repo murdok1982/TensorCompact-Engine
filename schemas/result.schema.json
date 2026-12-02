@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TensorCompactResult",
+  "description": "Common contract for every SDK result returned by to_json().",
+  "type": "object",
+  "additionalProperties": true
+}
