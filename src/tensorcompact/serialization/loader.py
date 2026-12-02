@@ -108,6 +108,9 @@ class LoadedModel:
             "bytes": bytes_on_disk,
             "mpo_layers": sum(1 for r in self.manifest.layers.values() if r.kind == "mpo"),
             "dense_layers": sum(1 for r in self.manifest.layers.values() if r.kind == "dense"),
+            "quantized_layers": sum(
+                1 for r in self.manifest.layers.values() if r.kind == "quantized"
+            ),
         }
 
 
