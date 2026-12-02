@@ -140,10 +140,57 @@ def whiten(W: torch.Tensor, L: torch.Tensor) -> torch.Tensor:
     return W.to(L.dtype) @ L
 
 
+_CHUNK_BYTES = 32 * 1024 * 1024
+
+
+def _row_chunks(tensor: torch.Tensor) -> Iterator[torch.Tensor]:
+    """Yield row blocks whose fp64 footprint stays near ``_CHUNK_BYTES``.
+
+    Accumulating in fp64 while slicing keeps the error metric memory-bounded:
+    a full fp64 copy of a 4096² fp32 matrix is 128 MiB, and the previous
+    implementation materialised three of them (``AC-038``).
+    """
+    if tensor.dim() == 0 or tensor.numel() == 0:
+        yield tensor
+        return
+    cols = max(int(tensor[0].numel()), 1)
+    rows = max(_CHUNK_BYTES // (cols * 8), 1)
+    for start in range(0, int(tensor.shape[0]), rows):
+        yield tensor[start : start + rows]
+
+
+def squared_frobenius(tensor: torch.Tensor) -> float:
+    """``‖t‖²`` accumulated in float64 without a full float64 copy."""
+    total = 0.0
+    for block in _row_chunks(tensor):
+        wide = block.to(torch.float64)
+        total += float((wide * wide).sum())
+    return total
+
+
+def frobenius_norm(tensor: torch.Tensor) -> float:
+    """Memory-bounded float64 Frobenius norm."""
+    return math.sqrt(squared_frobenius(tensor))
+
+
 def relative_frobenius_error(reference: torch.Tensor, approx: torch.Tensor) -> float:
-    ref = reference.to(torch.float64)
-    ap = approx.to(torch.float64)
-    denom = torch.linalg.norm(ref)
-    if float(denom) == 0.0:
-        return float(torch.linalg.norm(ap - ref))
-    return float(torch.linalg.norm(ap - ref) / denom)
+    """``‖approx - reference‖ / ‖reference‖`` with float64 accumulation.
+
+    Both operands are consumed in row chunks, so peak additional memory is a
+    bounded multiple of the chunk size rather than of the whole tensor.
+    """
+    if reference.shape != approx.shape:
+        raise FactorisationError(
+            f"cannot compare tensors of shape {tuple(reference.shape)} and {tuple(approx.shape)}"
+        )
+    ref_sq = 0.0
+    diff_sq = 0.0
+    for ref_block, ap_block in zip(_row_chunks(reference), _row_chunks(approx), strict=True):
+        wide_ref = ref_block.to(torch.float64)
+        wide_ap = ap_block.to(torch.float64)
+        ref_sq += float((wide_ref * wide_ref).sum())
+        delta = wide_ap - wide_ref
+        diff_sq += float((delta * delta).sum())
+    if ref_sq == 0.0:
+        return math.sqrt(diff_sq)
+    return math.sqrt(diff_sq / ref_sq)
