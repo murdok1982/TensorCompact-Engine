@@ -91,7 +91,7 @@ def _test_references() -> dict[str, list[tuple[str, str]]]:
 def _anchor_path(anchor: str) -> str:
     match = re.search(r"`([^`]+)`", anchor)
     raw = match.group(1) if match else anchor
-    return raw.split("::")[0].strip()
+    return raw.split("::")[0].split()[0].strip()
 
 
 def _status(
@@ -101,7 +101,8 @@ def _status(
     task_status: dict[str, str],
     refs: dict[str, list[tuple[str, str]]],
 ) -> str:
-    if block["tag"] == "H" or any(task_status.get(t) == "B" for t in owners.get(ac, [])):
+    owner_states = [task_status.get(task, " ") for task in owners.get(ac, [])]
+    if block["tag"] == "H" or (owner_states and all(state == "B" for state in owner_states)):
         return "BLOCKED"
     anchor = block["anchor"]
     if not anchor:
