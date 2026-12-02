@@ -242,16 +242,16 @@
 - **Retries:** `0/3`
 - **Evidence:** `pytest tests/numerical/test_activation_aware.py -q` → pass (test file `tests/numerical/test_activation_aware.py`); full suite 205 passed on 2026-12-01.
 
-- [ ] **TASK-P1-011:** Decomposition memory measurement harness
+- [x] **TASK-P1-011:** Decomposition memory measurement harness
 - **Owner:** `@builder` → `@qa-verifier`
 - **Depends On:** `TASK-P1-007`
 - **Spec Ref:** `SPEC.md §3 F-05 AC-038`
-- **Target Files:** `tests/performance/test_decomposition_memory.py`, `benchmarks/reports/phase1_decomposition_memory.json`
+- **Target Files:** `tests/performance/test_decomposition_memory.py`, `scripts/measure_decompose_memory.py`, `src/tensorcompact/hardware/memory_measurement.py`, `benchmarks/reports/phase1_decomposition_memory.json`
 - **Deliverables:** peak-allocation measurement per order/shape, documented bound, recorded JSON
 - **Acceptance:** `AC-038` measured and recorded (no threshold invented)
 - **Verification:** `pytest tests/performance/test_decomposition_memory.py -q -m performance`
 - **Retries:** `0/3`
-- **Evidence:** pending — Decomposition peak memory is measured inside tests but a standalone recorded JSON report is still pending.
+- **Evidence:** 2026-12-02 `pytest tests/performance/test_decomposition_memory.py -q -m performance` → 1 passed (exit 0). Fresh-process profiler measurement for 4096×4096 fp32, d=3: peak 269,549,608 B = 4.02× dense, inside the documented 8× bound (536,870,912 B). The first measurement exposed a 9.02× peak; the cause was three full fp64 copies in `relative_frobenius_error`, a full fp64 norm copy per sweep step, and a redundant `crop` copy. Fixed by chunked fp64 accumulation (`math/numerics.py`), releasing the interleaved buffer after the first bond (`math/svd_decomposer.py`), and no-op `crop` on exact shapes (`math/tensorize.py`). Report: `benchmarks/reports/phase1_decomposition_memory.json`.
 
 - [x] **TASK-P1-012:** Mathematical foundations documentation
 - **Owner:** `@technical-writer` → `@qa-verifier`
