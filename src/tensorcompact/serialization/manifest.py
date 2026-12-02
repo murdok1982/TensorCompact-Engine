@@ -180,8 +180,13 @@ class Manifest(_Model):
         for name in (*self.layers, *(self.quantization or {})):
             if not LAYER_NAME.fullmatch(name):
                 raise ValueError(f"layer name is not a dotted identifier: {name!r}")
-            if any(part.startswith("__") for part in name.split(".")):
-                raise ValueError(f"layer name contains a dunder component: {name!r}")
+            for part in name.split("."):
+                if part.startswith("__"):
+                    raise ValueError(f"layer name contains a dunder component: {name!r}")
+                if part in RESERVED_LAYER_COMPONENTS:
+                    raise ValueError(
+                        f"layer name component {part!r} collides with nn.Module attributes"
+                    )
         return self
 
 
