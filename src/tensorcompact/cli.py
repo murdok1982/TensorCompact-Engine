@@ -486,12 +486,18 @@ def verify(
 @app.command()
 def serve(
     model: Path = typer.Option(..., "--model", exists=True),
+    base_model: Path = typer.Option(
+        ...,
+        "--base-model",
+        exists=True,
+        help="Local model directory the artifact was compressed from (embeddings/norms/head).",
+    ),
     host: str = typer.Option("127.0.0.1", "--host"),
     port: int = typer.Option(8765, "--port"),
     token: str = typer.Option(None, "--token"),
     allow_remote: bool = typer.Option(False, "--allow-remote"),
 ) -> None:
-    """Serve a compressed model over a loopback-only HTTP endpoint."""
+    """Serve a compressed model over a loopback-only HTTP endpoint (real inference)."""
     from tensorcompact.runtime.serving import serve as serve_fn
 
     def run() -> None:
@@ -500,7 +506,7 @@ def serve(
                 "refusing to bind a non-loopback address without --allow-remote and --token",
                 hint="Use 127.0.0.1, or pass both --allow-remote and --token.",
             )
-        serve_fn(model, host=host, port=port, token=token)
+        serve_fn(model, base_model=base_model, host=host, port=port, token=token)
 
     _guard(run)
     typer.echo(render_empty("server stopped", "tensorcompact doctor"))
