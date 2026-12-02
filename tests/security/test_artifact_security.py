@@ -232,3 +232,13 @@ def test_dunder_layer_name_rejected(compressed_artifact) -> None:  # type: ignor
         load_compressed_model(artifact, verify=False)
 
 
+@pytest.mark.security
+def test_deeply_nested_json_rejected(compressed_artifact) -> None:  # type: ignore[no-untyped-def]
+    """VULN-010: RecursionError must become a typed manifest error."""
+    artifact, _ = compressed_artifact
+    manifest_path = artifact / "manifest.json"
+    manifest_path.write_text("[" * 20_000 + "]" * 20_000)
+    with pytest.raises(ManifestSchemaError):
+        load_compressed_model(artifact, verify=False)
+
+
