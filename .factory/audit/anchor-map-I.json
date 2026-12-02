@@ -1,0 +1,26 @@
+{
+  "AC-110": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/security/test_artifact_security.py::test_roundtrip_is_bit_identical"
+  },
+  "AC-113": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/security/test_artifact_security.py::test_traversal_rejected"
+  },
+  "AC-144": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_runtime.py::test_memory_budget_refuses_before_allocating"
+  },
+  "AC-160": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/unit/test_benchmarks.py::test_statistics_include_raw_samples"
+  }
+}
