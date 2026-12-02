@@ -177,3 +177,28 @@ def test_oversized_declared_dimensions_rejected_before_allocation(  # type: igno
     assert any("budget" in str(problem) or "weight shape" in str(problem) for problem in problems)
 
 
+@pytest.mark.security
+def test_has_bias_mismatch_rejected(compressed_artifact) -> None:  # type: ignore[no-untyped-def]
+    """VULN-005: a declared bias without a stored tensor would be random."""
+    artifact, _ = compressed_artifact
+    manifest_path = artifact / "manifest.json"
+    data = json.loads(manifest_path.read_text())
+    name = _dense_layer(data)
+    record = data["layers"][name]
+    bias_name = f"{name}.bias"
+    if record["has_bias"]:
+        record["has_bias"] = False
+        record["tensors"] = [tensor for tensor in record["tensors"] if tensor != bias_name]
+        data["tensor_shapes"].pop(bias_name, None)
+    else:
+        record["has_bias"] = True
+        record["tensors"].append(bias_name)
+        data["tensor_shapes"][bias_name] = [record["out_features"]]
+    manifest_path.write_text(json.dumps(data))
+
+    with pytest.raises(ManifestSchemaError) as excinfo:
+        load_compressed_model(artifact, verify=False)
+    problems = " ".join(str(problem) for problem in excinfo.value.context.get("problems", []))
+    assert "has_bias" in problems or "bias" in problems
+
+
