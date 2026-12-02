@@ -194,9 +194,149 @@ def load_compressed_model(path: Path, *, verify: bool = True) -> LoadedModel:
     )
 
 
+def _expected_tensor_names(record: LayerRecord, manifest: Manifest, name: str) -> list[str] | None:
+    """Return the exact tensor set a layer record must declare, or None if invalid."""
+    if record.kind == "dense":
+        expected = [f"{name}.weight"]
+    elif record.kind == "quantized":
+        expected = [f"{name}.q", f"{name}.scales", f"{name}.zeros"]
+    elif record.kind == "mpo":
+        padding = manifest.padding_metadata.get(name)
+        if padding is None:
+            return None
+        expected = [f"{name}.core.{k}" for k in range(len(padding.out_factors))]
+    else:  # pragma: no cover - Literal already constrains this
+        return None
+    if record.has_bias:
+        expected.append(f"{name}.bias")
+    return expected
+
+
+def _geometry_problems(
+    name: str,
+    record: LayerRecord,
+    manifest: Manifest,
+    tensors: dict[str, torch.Tensor],
+) -> list[dict[str, Any]]:
+    """Bind declared layer geometry to the stored tensors (VULN-004/005/012)."""
+    problems: list[dict[str, Any]] = []
+    elements = int(record.in_features) * int(record.out_features)
+    if elements > MAX_LAYER_ELEMENTS:
+        problems.append(
+            {
+                "layer": name,
+                "problem": "layer element budget exceeded",
+                "elements": elements,
+                "limit": MAX_LAYER_ELEMENTS,
+            }
+        )
+
+    if record.kind == "dense":
+        weight = tensors.get(f"{name}.weight")
+        if weight is not None and tuple(weight.shape) != (
+            record.out_features,
+            record.in_features,
+        ):
+            problems.append(
+                {
+                    "layer": name,
+                    "problem": "weight shape disagrees with in/out features",
+                    "weight": list(weight.shape),
+                    "declared": [record.out_features, record.in_features],
+                }
+            )
+    elif record.kind == "mpo":
+        padding = manifest.padding_metadata.get(name)
+        if padding is None:
+            problems.append({"layer": name, "problem": "missing padding metadata"})
+        else:
+            if (padding.logical_out, padding.logical_in) != (
+                record.out_features,
+                record.in_features,
+            ):
+                problems.append(
+                    {
+                        "layer": name,
+                        "problem": "padding logical dims disagree with in/out features",
+                        "padding": [padding.logical_out, padding.logical_in],
+                        "declared": [record.out_features, record.in_features],
+                    }
+                )
+            padded_elements = math.prod(padding.out_factors) * math.prod(padding.in_factors)
+            if padded_elements > MAX_LAYER_ELEMENTS:
+                problems.append(
+                    {
+                        "layer": name,
+                        "problem": "padded element budget exceeded",
+                        "elements": padded_elements,
+                        "limit": MAX_LAYER_ELEMENTS,
+                    }
+                )
+            rank = 1
+            for k, (out_factor, in_factor) in enumerate(
+                zip(padding.out_factors, padding.in_factors, strict=True)
+            ):
+                core = tensors.get(f"{name}.core.{k}")
+                if core is None:
+                    break
+                if (
+                    core.dim() != 4
+                    or int(core.shape[0]) != rank
+                    or int(core.shape[1]) != out_factor
+                    or int(core.shape[2]) != in_factor
+                ):
+                    problems.append(
+                        {
+                            "layer": name,
+                            "problem": "core shape disagrees with padding metadata",
+                            "core": k,
+                            "shape": list(core.shape),
+                            "expected_prefix": [rank, out_factor, in_factor],
+                        }
+                    )
+                    break
+                rank = int(core.shape[3])
+            else:
+                if rank != 1:
+                    problems.append(
+                        {"layer": name, "problem": "last core rank must be 1", "rank": rank}
+                    )
+
+    bias_tensor = f"{name}.bias" in tensors
+    if record.has_bias != bias_tensor:
+        problems.append(
+            {
+                "layer": name,
+                "problem": "has_bias disagrees with the stored tensors",
+                "has_bias": record.has_bias,
+                "bias_tensor": bias_tensor,
+            }
+        )
+    return problems
+
+
 def _check_shapes(manifest: Manifest, tensors: dict[str, torch.Tensor]) -> None:
     problems: list[dict[str, Any]] = []
-    for _layer_name, record in manifest.layers.items():
+    declared_tensors: set[str] = set()
+    for layer_name, record in manifest.layers.items():
+        expected = _expected_tensor_names(record, manifest, layer_name)
+        if expected is None:
+            problems.append(
+                {"layer": layer_name, "problem": "cannot derive the declared tensor set"}
+            )
+        elif set(record.tensors) != set(expected) or len(record.tensors) != len(expected):
+            problems.append(
+                {
+                    "layer": layer_name,
+                    "problem": "record.tensors disagrees with the layer kind",
+                    "declared": record.tensors,
+                    "expected": expected,
+                }
+            )
+            declared_tensors.update(expected)
+        else:
+            declared_tensors.update(expected)
+        problems.extend(_geometry_problems(layer_name, record, manifest, tensors))
         for tensor_name in record.tensors:
             if tensor_name not in tensors:
                 problems.append({"tensor": tensor_name, "problem": "missing"})
