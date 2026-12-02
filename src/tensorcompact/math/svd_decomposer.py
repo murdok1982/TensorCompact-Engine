@@ -128,17 +128,21 @@ def tt_svd(
     work = weight if dtype is None else weight.to(dtype)
     start = time.perf_counter()
 
-    tensor = tensorize(work, shape)
     sites = shape.site_dims
     cores: list[torch.Tensor] = []
     per_step_error: list[float] = []
     per_step_energy: list[float] = []
 
+    # The interleaved tensor is passed anonymously so the sweeps can drop it
+    # after the first bond: keeping it alive until reconstruction doubles the
+    # resident footprint (AC-038).
     if canonical is Canonical.RIGHT:
-        cores, per_step_error, per_step_energy = _sweep_right(tensor, shape, spec, sites)
+        cores, per_step_error, per_step_energy = _sweep_right(
+            tensorize(work, shape), shape, spec, sites
+        )
     else:
         cores, per_step_error, per_step_energy = _sweep_left(
-            tensor, shape, spec, sites, balanced=canonical is Canonical.BALANCED
+            tensorize(work, shape), shape, spec, sites, balanced=canonical is Canonical.BALANCED
         )
 
     elapsed = time.perf_counter() - start
