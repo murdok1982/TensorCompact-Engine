@@ -6,6 +6,9 @@ tolerances (``SPEC §6.13``) and failure modes have one implementation.
 
 from __future__ import annotations
 
+import math
+from collections.abc import Iterator
+
 import torch
 
 from tensorcompact.core.errors import FactorisationError, NumericalError
