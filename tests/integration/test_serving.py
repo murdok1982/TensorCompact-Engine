@@ -89,6 +89,50 @@ def test_health_endpoint(server_port: int) -> None:
 
 
 @pytest.mark.integration
+def test_health_requires_token(server_port: int) -> None:
+    status, payload = _request(server_port, None, method="GET", path="/health", token=None)
+    assert status == 401
+    assert payload["error"] == "unauthorised"
+
+
+@pytest.mark.integration
+def test_content_type_is_required(server_port: int) -> None:
+    status, payload = _request(server_port, {"input_ids": [1]}, content_type="text/plain")
+    assert status == 415
+    assert payload["error"] == "content_type_must_be_application_json"
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    "extra_headers",
+    [
+        {"Origin": "https://evil.example"},
+        {"Sec-Fetch-Site": "cross-site"},
+        {"Host": "evil.example"},
+    ],
+)
+def test_cross_origin_and_dns_rebinding_refused(
+    server_port: int, extra_headers: dict[str, str]
+) -> None:
+    status, payload = _request(server_port, {"input_ids": [1]}, extra_headers=extra_headers)
+    assert status == 403
+    assert payload["error"] == "cross_origin_request_refused"
+
+
+@pytest.mark.integration
+def test_prompt_length_is_capped(server_port: int) -> None:
+    status, payload = _request(server_port, {"input_ids": [1] * 5000})
+    assert status == 422
+    assert "limited" in payload["error"]
+
+
+@pytest.mark.integration
+def test_boolean_token_ids_are_rejected(server_port: int) -> None:
+    status, payload = _request(server_port, {"input_ids": [True, 2]})
+    assert status == 422
+
+
+@pytest.mark.integration
 @pytest.mark.parametrize(
     "payload",
     [
