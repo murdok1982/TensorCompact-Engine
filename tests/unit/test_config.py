@@ -26,7 +26,7 @@ def test_unknown_key_rejected(tmp_path):  # type: ignore[no-untyped-def]
     path.write_text(f"model:\n  path: {tmp_path}\nexperimental_magic: 1\n", encoding="utf-8")
     with pytest.raises(ConfigValidationError) as excinfo:
         load_config(path, CompressionConfig)
-    assert "experimental_magic" in str(excinfo.value)
+    assert "/experimental_magic" in str(excinfo.value)
 
 
 @pytest.mark.unit
