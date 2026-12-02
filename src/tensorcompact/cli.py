@@ -426,10 +426,11 @@ def bench(
     from tensorcompact.benchmarks.harness import BenchmarkConfig, benchmark_pair
     from tensorcompact.integrations.transformers_adapter import load_local_model
     from tensorcompact.runtime.execution_engine import build_runtime_model
+    from tensorcompact.serialization.loader import load_compressed_model
 
     def run() -> dict[str, Any]:
         base, _tok, _cfg = load_local_model(original)
-        runtime = build_runtime_model(compressed, base)
+        runtime = build_runtime_model(compressed, base, loader=load_compressed_model)
         report = benchmark_pair(
             base,
             runtime.model,
@@ -509,6 +510,7 @@ def serve(
 ) -> None:
     """Serve a compressed model over a loopback-only HTTP endpoint (real inference)."""
     from tensorcompact.runtime.serving import serve as serve_fn
+    from tensorcompact.serialization.loader import load_compressed_model
 
     def run() -> None:
         if host not in {"127.0.0.1", "localhost", "::1"} and not (allow_remote and token):
@@ -517,7 +519,7 @@ def serve(
                 hint="Use 127.0.0.1, or pass both --allow-remote and --token.",
             )
         serve_fn(
-            model,
+            load_compressed_model(model),
             base_model=base_model,
             host=host,
             port=port,
