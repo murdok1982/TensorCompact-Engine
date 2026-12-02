@@ -2,7 +2,7 @@
 
 **Tensor-network (MPO) compression, quality healing and local inference for Large Language Models.**
 
-[![status](https://img.shields.io/badge/status-v0.1.0%20research%20preview-yellow)]() [![tests](https://img.shields.io/badge/tests-205%20passing-brightgreen)]() [![python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)]() [![license](https://img.shields.io/badge/license-Apache--2.0-lightgrey)](LICENSE)
+[![status](https://img.shields.io/badge/status-v0.1.0%20research%20preview-yellow)]() [![tests](https://img.shields.io/badge/tests-217%20passing-brightgreen)]() [![python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)]() [![license](https://img.shields.io/badge/license-Apache--2.0-lightgrey)](LICENSE)
 
 > **Honest status.** v0.1.0 is a *research preview*: the full pipeline works and is tested end-to-end
 > on CPU, but it has **not** been validated on multi-billion-parameter models (this machine has no GPU
