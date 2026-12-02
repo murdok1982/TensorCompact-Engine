@@ -9,6 +9,7 @@ This is a local convenience server, not a multi-tenant API.
 
 from __future__ import annotations
 
+import hmac
 import json
 import threading
 from collections.abc import Callable
@@ -20,7 +21,10 @@ from tensorcompact.core.errors import ConfigValidationError
 
 MAX_BODY_BYTES = 64 * 1024
 MAX_NEW_TOKENS_LIMIT = 512
+MAX_PROMPT_TOKENS = 4096
+MAX_CONCURRENT_REQUESTS = 4
 DEFAULT_MAX_NEW_TOKENS = 16
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 GenerateFn = Callable[[list[int], int], list[int]]
 
@@ -28,14 +32,32 @@ GenerateFn = Callable[[list[int], int], list[int]]
 def _make_handler(state: dict[str, Any]) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         server_version = "TensorCompactLocal/0.2"
+        sys_version = ""
         protocol_version = "HTTP/1.1"
+        timeout = 30
 
         def _authorised(self) -> bool:
             token = state.get("token")
             if not token:
                 return True
             header = self.headers.get("Authorization", "")
-            return header == f"Bearer {token}"
+            return hmac.compare_digest(header, f"Bearer {token}")
+
+        def _request_origin_ok(self) -> bool:
+            """Reject cross-origin/browser requests and DNS-rebinding hostnames."""
+            host = (self.headers.get("Host") or "").lower()
+            if host:
+                hostname = host.rsplit(":", 1)[0].strip("[]")
+                if hostname not in LOOPBACK_HOSTS:
+                    return False
+            origin = self.headers.get("Origin")
+            if origin:
+                from urllib.parse import urlparse
+
+                if urlparse(origin).hostname not in LOOPBACK_HOSTS:
+                    return False
+            fetch_site = self.headers.get("Sec-Fetch-Site")
+            return not fetch_site or fetch_site in {"same-origin", "none"}
 
         def _send(self, code: int, payload: dict[str, Any]) -> None:
             body = json.dumps(payload).encode()
@@ -48,7 +70,10 @@ def _make_handler(state: dict[str, Any]) -> type[BaseHTTPRequestHandler]:
 
         def do_GET(self) -> None:
             if self.path == "/health":
-                self._send(200, {"status": "ok", "model": state.get("model_id", "unknown")})
+                if not self._authorised():
+                    self._send(401, {"error": "unauthorised"})
+                    return
+                self._send(200, {"status": "ok"})
             else:
                 self._send(404, {"error": "not_found"})
 
