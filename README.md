@@ -558,14 +558,16 @@ measure per layer.
 | :--- | ---: | :--- |
 | Peak live tensor bytes, `4096×4096` fp32, `d=3` TT-SVD | 269 549 608 B (**4.02× dense**) | ≤ `8 × dense_bytes` (`AC-038`) |
 | Predicted peak RSS (`estimate_resources`) | 409 495 142 B | — |
-| Measured peak RSS (fresh process) | 407 158 784 B | relative error **0.57%** ≤ 25% (`AC-018`) |
+| Measured peak RSS (fresh process, committed run) | 372 895 744 B | relative error **9.81%** ≤ 25% (`AC-018`) |
 
 The first measurement of `AC-038` produced **9.02×** dense: the error-accounting path materialised
 three full fp64 copies (128 MiB each at this size), each sweep step copied the whole tensor to fp64
 for its norm, and `crop` copied even when no crop was needed. The fixes accumulate fp64 sums in
 row chunks, release the interleaved buffer after the first bond, and make exact-shape `crop` a view.
 Reports: `benchmarks/reports/phase1_decomposition_memory.json` and
-`benchmarks/reports/memory_prediction.json`. Reproduce with:
+`benchmarks/reports/memory_prediction.json`. Repeated runs on the same host measured a 0.6–10%
+relative error (RSS sampling is not deterministic); every run stayed inside the 25% tolerance. Running
+the commands below rewrites both reports with that run's measurement. Reproduce with:
 
 ```bash
 pytest tests/performance/test_decomposition_memory.py -q -m performance
