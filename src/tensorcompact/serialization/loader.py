@@ -7,6 +7,7 @@ can only *reject*; none can repair.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -30,9 +31,14 @@ from tensorcompact.quantizer.quantization_registry import backends
 from tensorcompact.security.validators import scan_artifact_root
 from tensorcompact.serialization.format_migrations import migrate
 from tensorcompact.serialization.integrity import IntegrityReport, assert_integrity
-from tensorcompact.serialization.manifest import Manifest, PaddingRecord
+from tensorcompact.serialization.manifest import LayerRecord, Manifest, PaddingRecord
 
 CURRENT_VERSION = "1.0"
+
+# A single linear layer larger than this cannot be legitimate: the biggest
+# production projections are ~1e8 elements. The cap is enforced from manifest
+# metadata before any module is constructed (VULN-004).
+MAX_LAYER_ELEMENTS = 1 << 30
 
 
 @dataclass
