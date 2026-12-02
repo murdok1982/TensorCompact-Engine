@@ -1,0 +1,8 @@
+{
+  "AC-125": {
+    "evidence": "1 passed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_checkpoint_resume.py::test_resume_restores_optimizer_scheduler_and_rng"
+  }
+}
