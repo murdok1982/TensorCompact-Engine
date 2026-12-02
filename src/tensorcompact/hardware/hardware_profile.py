@@ -37,12 +37,14 @@ class GpuSummary(_Model):
 
 class MemoryInfo(_Model):
     total_bytes: int = Field(ge=0)
-    available_bytes: int = Field(ge=0)
+    # Runtime measurement, not part of the stable machine identity (AC-011).
+    available_bytes: int = Field(default=0, ge=0, exclude=True)
 
 
 class DiskInfo(_Model):
     workdir: str
-    free_bytes: int = Field(ge=0)
+    # Runtime measurement, excluded from the stable serialisation (AC-011).
+    free_bytes: int = Field(default=0, ge=0, exclude=True)
     total_bytes: int = Field(ge=0)
 
 
