@@ -147,10 +147,11 @@ def build_manifest(
         layers=layers,
         tensor_shapes={name: list(t.shape) for name, t in tensors.items()},
         precision_policy={
-            name: PrecisionRecord(storage="bf16" if _is_mpo(module) else "fp32")
+            name: PrecisionRecord(storage=_storage_label(module))
             for name, module in model.named_modules()
-            if name and isinstance(module, (torch.nn.Linear, MPOLinear))
+            if name and isinstance(module, (torch.nn.Linear, MPOLinear, QuantizedLinear))
         },
+        quantization=quantization or None,
         software_versions={
             k: str(v) for k, v in environment_fingerprint().items() if isinstance(v, (str, int))
         },
