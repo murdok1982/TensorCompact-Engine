@@ -1,0 +1,63 @@
+{
+  "acceptance_criterion": "AC-038",
+  "bound": {
+    "bytes": 536870912,
+    "formula": "8 * dense_bytes"
+  },
+  "decomposition": {
+    "decomposition_elapsed_s": 2.022167610999986,
+    "max_rank": 32,
+    "method": "tt_svd",
+    "order": 3,
+    "params": 278528,
+    "ranks": [
+      1,
+      32,
+      32,
+      1
+    ],
+    "relative_error": 0.9888561723839824,
+    "shape": {
+      "exact": true,
+      "in_factors": [
+        64,
+        8,
+        8
+      ],
+      "out_factors": [
+        4,
+        32,
+        32
+      ],
+      "padded_in": 4096,
+      "padded_out": 4096
+    }
+  },
+  "environment": {
+    "device": "cpu",
+    "platform": "Linux-7.1.5+kali-amd64-x86_64-with-glibc2.43",
+    "python": "3.12.16",
+    "torch": "2.15.0+cu132"
+  },
+  "generated_at": "2026-12-02T15:32:55.777031+00:00",
+  "matrix": {
+    "dense_bytes": 67108864,
+    "dtype": "float32",
+    "element_bytes": 4,
+    "shape": [
+      4096,
+      4096
+    ]
+  },
+  "measurement": {
+    "allocations": 127,
+    "available": true,
+    "final_bytes": 0,
+    "method": "torch-profiler-allocations-v1",
+    "metric": "tensor_peak",
+    "peak_bytes": 269549608,
+    "reason": ""
+  },
+  "passed": true,
+  "ratio_to_dense": 4.016602158546448
+}
