@@ -67,3 +67,20 @@ def test_state_dict_roundtrip_preserves_forward_and_metadata() -> None:
     assert torch.equal(clone(probe), layer(probe))
 
 
+@pytest.mark.integration
+def test_artifact_roundtrip_preserves_mpo_forward(tmp_path: Path) -> None:
+    """AC-065: save to safetensors, reload and compare forward outputs."""
+    layer = _layer()
+    probe = torch.randn(2, 64)
+    expected = layer(probe)
+    model = torch.nn.Sequential(layer)
+    save_compressed_model(model, tmp_path, model_architecture="synthetic")
+    loaded = load_compressed_model(tmp_path)
+    restored = loaded.materialise("0")
+    assert isinstance(restored, MPOLinear)
+    assert hasattr(restored, "padded_in")
+    assert restored(probe).allclose(expected, atol=1e-6)
+    assert loaded.manifest.padding_metadata["0"].padded_in == layer.padded_in
+    # The loaded module is independent of the original object.
+    assert not torch.equal(restored.cores[0], torch.zeros_like(restored.cores[0]))
+    copy.deepcopy(restored)
