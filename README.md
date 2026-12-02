@@ -2,7 +2,7 @@
 
 **Tensor-network (MPO) compression, quality healing and local inference for Large Language Models.**
 
-[![status](https://img.shields.io/badge/status-v0.1.0%20research%20preview-yellow)]() [![tests](https://img.shields.io/badge/tests-247%20passing-brightgreen)]() [![python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)]() [![license](https://img.shields.io/badge/license-Apache--2.0-lightgrey)](LICENSE)
+[![status](https://img.shields.io/badge/status-v0.1.0%20research%20preview-yellow)]() [![tests](https://img.shields.io/badge/tests-250%20passing-brightgreen)]() [![python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)]() [![license](https://img.shields.io/badge/license-Apache--2.0-lightgrey)](LICENSE)
 
 > **Honest status.** v0.1.0 is a *research preview*: the full pipeline works and is tested end-to-end
 > on CPU, but it has **not** been validated on multi-billion-parameter models (this machine has no GPU
@@ -355,7 +355,7 @@ Verify:
 ```bash
 tensorcompact doctor
 tensorcompact version
-python -m pytest -q -m "not gpu and not slow"   # 247 tests
+python -m pytest -q -m "not gpu and not slow"   # 250 tests
 ```
 
 ### Optional extras
@@ -667,7 +667,7 @@ TensorCompact-Engine/
 │   ├── benchmarks/               # harness, statistics, quality, reports
 │   ├── integrations/             # transformers adapter (offline), datasets, tokenizer
 │   └── security/                 # offline guard, validators, redaction
-├── tests/                        # 247 tests: unit · numerical · integration · performance · security
+├── tests/                        # 250 tests: unit · numerical · integration · performance · security
 ├── reports/phase7/               # raw measurement JSON
 └── scripts/                      # validate_contracts.py, check_forbidden_apis.py, scan_secrets.sh
 ```
@@ -694,7 +694,7 @@ bash scripts/scan_secrets.sh
 
 The project is **spec-driven**: `.factory/SPEC.md` defines 144 acceptance criteria, each owned by an
 atomic task in `.factory/TASKS.md` and anchored to an executable test. `scripts/validate_contracts.py`
-fails if an AC loses its owner or its test. Current state: **89/96 tasks verified (3 blocked: GPU + real-model assets; 2 pending, 1 in progress, 1 deferred), 247 tests passing**.
+fails if an AC loses its owner or its test. Current state: **89/96 tasks verified (3 blocked: GPU + real-model assets; 2 pending, 1 in progress, 1 deferred), 250 tests passing**.
 
 Evidence over assertion:
 
