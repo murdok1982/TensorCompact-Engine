@@ -159,3 +159,52 @@ def measure_tensor_peak(fn: Callable[[], T]) -> tuple[T, TensorMemorySample]:
     return result, TensorMemorySample(peak_bytes=peak, final_bytes=final, allocations=allocations)
 
 
+class _RssSampler:
+    def __init__(self, process: psutil.Process, interval_s: float) -> None:
+        self.process = process
+        self.interval_s = interval_s
+        self.peak = 0
+        self.samples = 0
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, name="rss-sampler", daemon=True)
+
+    def _run(self) -> None:
+        while not self._stop.is_set():
+            self.peak = max(self.peak, self.process.memory_info().rss)
+            self.samples += 1
+            time.sleep(self.interval_s)
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        self._thread.join(timeout=5.0)
+
+
+def measure_peak_rss(
+    fn: Callable[[], T],
+    *,
+    interval_s: float = DEFAULT_INTERVAL_S,
+) -> tuple[T, RssSample]:
+    """Run ``fn`` and sample process RSS from a background thread."""
+    process = psutil.Process()
+    release_free_memory()
+    baseline = process.memory_info().rss
+    sampler = _RssSampler(process, interval_s)
+    sampler.peak = baseline
+    sampler.start()
+    try:
+        result = fn()
+    finally:
+        sampler.stop()
+    peak = max(sampler.peak, process.memory_info().rss)
+    return result, RssSample(
+        baseline_bytes=baseline,
+        peak_bytes=peak,
+        final_bytes=process.memory_info().rss,
+        samples=sampler.samples,
+        interval_s=interval_s,
+    )
+
+
