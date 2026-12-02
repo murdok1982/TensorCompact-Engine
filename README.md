@@ -680,8 +680,8 @@ bash scripts/scan_secrets.sh
 
 The project is **spec-driven**: `.factory/SPEC.md` defines 144 acceptance criteria, each owned by an
 atomic task in `.factory/TASKS.md` and anchored to an executable test. `scripts/validate_contracts.py`
-fails if an AC loses its owner or its test. Current state: **71 tasks verified, 2 blocked on GPU
-hardware, 205 tests passing**.
+fails if an AC loses its owner or its test. Current state: **82 tasks verified, 2 blocked on GPU
+hardware, 217 tests passing**.
 
 Evidence over assertion:
 
