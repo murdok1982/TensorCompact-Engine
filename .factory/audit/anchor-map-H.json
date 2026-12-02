@@ -1,0 +1,32 @@
+{
+  "AC-087": {
+    "evidence": "executed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_sensitivity_resume.py::test_resume_reuses_completed_pairs_and_guards_signature"
+  },
+  "AC-127": {
+    "evidence": "executed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/integration/test_healing.py::test_no_regression_selects_pre_healing_checkpoint"
+  },
+  "AC-146": {
+    "evidence": "executed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "tests/unit/runtime/test_no_compression_imports.py::test_runtime_does_not_import_the_compression_pipeline"
+  },
+  "AC-203": {
+    "evidence": "executed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "scripts/validate_contracts.py --check-readme"
+  },
+  "AC-205": {
+    "evidence": "executed",
+    "exit": 0,
+    "note": "post-audit mapping",
+    "test": "scripts/validate_contracts.py --check-release-files"
+  }
+}
