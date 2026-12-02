@@ -115,3 +115,39 @@ def test_teacher_cache_invalidation(tmp_path: Path) -> None:
     stale = TeacherCache(tmp_path / "cache", changed)
     assert "key_mismatch" in str(stale.invalidate_reason())
     assert "temperature" in str(stale.invalidate_reason())
+
+
+@pytest.mark.security
+def test_offline_dataset_is_never_downloaded(tmp_path: Path) -> None:
+    """AC-161: a missing dataset fails locally instead of fetching anything."""
+    from tensorcompact.benchmarks.quality import evaluate_local
+    from tensorcompact.core.errors import DatasetUnavailableError
+
+    with pytest.raises(DatasetUnavailableError):
+        evaluate_local(torch.nn.Linear(2, 2), tokenizer=None, dataset_path=tmp_path / "missing")
+
+
+@pytest.mark.unit
+def test_mpo_slower_flag_and_no_acceleration_claim() -> None:
+    """AC-076: a slower MPO is reported truthfully and never sold as faster."""
+    from tensorcompact.benchmarks.metrics import (
+        BenchmarkReport,
+        LatencyMetrics,
+        SizeMetrics,
+    )
+
+    report = BenchmarkReport(
+        run_id="fixture",
+        original=SizeMetrics(params=1000, bytes_on_disk=4000),
+        compressed=SizeMetrics(params=400, bytes_on_disk=1600),
+        latency={
+            "original": LatencyMetrics(prefill_ms=1.0),
+            "compressed": LatencyMetrics(prefill_ms=1.2),
+        },
+        mpo_slower_than_dense=True,
+    )
+    payload = report.to_json()
+    assert payload["mpo_slower_than_dense"] is True
+    text = render_markdown(report)
+    assert "slower than dense" in text.lower()
+    assert "mpo is faster" not in text.lower()
