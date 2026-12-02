@@ -84,6 +84,13 @@ def _make_handler(state: dict[str, Any]) -> type[BaseHTTPRequestHandler]:
             if self.path != "/generate":
                 self._send(404, {"error": "not_found"})
                 return
+            if not self._request_origin_ok():
+                self._send(403, {"error": "cross_origin_request_refused"})
+                return
+            content_type = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if content_type != "application/json":
+                self._send(415, {"error": "content_type_must_be_application_json"})
+                return
             try:
                 length = int(self.headers.get("Content-Length", "0"))
             except ValueError:
@@ -107,7 +114,16 @@ def _make_handler(state: dict[str, Any]) -> type[BaseHTTPRequestHandler]:
             if not isinstance(prompts, list) or not prompts:
                 self._send(422, {"error": "input_ids must be a non-empty list of token ids"})
                 return
-            if not all(isinstance(token, int) and token >= 0 for token in prompts):
+            if len(prompts) > MAX_PROMPT_TOKENS:
+                self._send(
+                    422,
+                    {"error": f"input_ids is limited to {MAX_PROMPT_TOKENS} tokens"},
+                )
+                return
+            if not all(
+                isinstance(token, int) and not isinstance(token, bool) and token >= 0
+                for token in prompts
+            ):
                 self._send(422, {"error": "input_ids must contain non-negative integers"})
                 return
             max_new_tokens = request.get("max_new_tokens", DEFAULT_MAX_NEW_TOKENS)
