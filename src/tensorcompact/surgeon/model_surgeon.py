@@ -121,6 +121,7 @@ def compress_model(
     activations: dict[str, torch.Tensor] | None = None,
     model_architecture: str = "synthetic",
     seed: int = 0,
+    source_dir: Path | None = None,
 ) -> CompressionResult:
     """Apply ``plan`` to ``model`` and write a verified artifact.
 
@@ -184,6 +185,7 @@ def compress_model(
         config=config,
         model_architecture=model_architecture,
         seed=seed,
+        source_dir=source_dir,
     )
     return CompressionResult(
         manifest=manifest,
