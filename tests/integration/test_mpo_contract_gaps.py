@@ -49,3 +49,21 @@ def test_als_refinement_is_monotone_and_reports_rejection(monkeypatch) -> None: 
     assert rejected.details["objective_history"][-1] > rejected.details["objective_history"][0]
 
 
+@pytest.mark.unit
+def test_state_dict_roundtrip_preserves_forward_and_metadata() -> None:
+    """AC-063: state_dict round-trip preserves tensorisation and outputs."""
+    layer = _layer()
+    clone = MPOLinear(
+        [torch.zeros_like(core) for core in layer.cores],
+        layer.shape,
+        bias=None,
+        method=layer.method,
+    )
+    clone.load_state_dict(layer.state_dict())
+    assert clone.shape == layer.shape
+    assert clone.padded_in == layer.padded_in
+    assert clone.padded_out == layer.padded_out
+    probe = torch.randn(3, 64)
+    assert torch.equal(clone(probe), layer(probe))
+
+
