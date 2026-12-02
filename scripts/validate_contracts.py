@@ -526,25 +526,50 @@ def check_readme(res: Result) -> None:
     spec = read(SPEC)
     commands = set(re.findall(r"tensorcompact ([a-z]+)", text))
     declared = set(re.findall(r"^\| `([a-z]+)` \|", spec, re.MULTILINE))
-    unknown = commands - declared
-    if unknown:
-        res.fail(f"README references commands not declared in SPEC §7.6: {sorted(unknown)}")
+    cli_source = (ROOT / "src" / "tensorcompact" / "cli.py").read_text(encoding="utf-8")
+    implemented = set(re.findall(r"@app\.command(?:\([^)]*\))?\ndef ([a-z_]+)\(", cli_source))
+    unknown_spec = commands - declared
+    unknown_cli = commands - implemented
+    if unknown_spec or unknown_cli:
+        res.fail(
+            "README references undeclared/unimplemented commands: "
+            f"spec={sorted(unknown_spec)} cli={sorted(unknown_cli)}"
+        )
     else:
-        res.ok(f"all {len(commands)} README commands are declared in SPEC §7.6")
+        res.ok(f"all {len(commands)} README commands exist in the CLI and SPEC §7.6")
+    for required in ("## 8. Installation", "## 11. Limitations", "pip install"):
+        if required not in text:
+            res.fail(f"README is missing the required section/content: {required!r}")
+    else:
+        res.ok("README documents installation and limitations")
 
 
 def check_release_files(res: Result) -> None:
-    must_exist = ["LICENSE", "README.md", "pyproject.toml", ".gitignore"]
+    must_exist = [
+        "LICENSE",
+        "README.md",
+        "pyproject.toml",
+        ".gitignore",
+        "CHANGELOG.md",
+        "SECURITY.md",
+        "CONTRIBUTING.md",
+    ]
     missing = [p for p in must_exist if not (ROOT / p).is_file()]
     if missing:
         res.fail(f"missing release-critical files: {missing}")
     else:
-        res.ok("release-critical files present (LICENSE, README, pyproject, .gitignore)")
-    pending = [
-        p for p in ("CHANGELOG.md", "SECURITY.md", "CONTRIBUTING.md") if not (ROOT / p).is_file()
-    ]
-    if pending:
-        res.ok(f"deferred to Phase 7 (documented in TASKS.md): {', '.join(pending)}")
+        res.ok(f"release-critical files present: {', '.join(must_exist)}")
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    version_match = re.search(r'^version = "([^"]+)"', pyproject, re.MULTILINE)
+    if not version_match:
+        res.fail("pyproject.toml has no project version")
+        return
+    version = version_match.group(1)
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    if f"## [{version}]" not in changelog:
+        res.fail(f"CHANGELOG.md has no entry for version {version}")
+    else:
+        res.ok(f"CHANGELOG.md documents version {version}")
 
 
 # --------------------------------------------------------------------------- #
