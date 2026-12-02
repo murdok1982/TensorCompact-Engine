@@ -100,3 +100,14 @@ def test_quantized_artifact_roundtrip(quantized_artifact) -> None:  # type: igno
     assert layer2.bias is None
 
 
+@pytest.mark.integration
+def test_non_quantized_artifact_declares_no_quantization(tmp_path: Path) -> None:
+    model = _build_model()
+    artifact = tmp_path / "dense"
+    save_compressed_model(model, artifact, model_architecture="synthetic")
+    raw = json.loads((artifact / "manifest.json").read_text(encoding="utf-8"))
+    assert raw["quantization"] is None
+    loaded = load_compressed_model(artifact)
+    assert loaded.manifest.quantized is False
+
+
