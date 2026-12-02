@@ -233,17 +233,36 @@ def test_dunder_layer_name_rejected(compressed_artifact) -> None:  # type: ignor
 
 
 @pytest.mark.security
-def test_reserved_module_attribute_name_rejected(compressed_artifact) -> None:  # type: ignore[no-untyped-def]
-    """VULN-008: names colliding with nn.Module attributes break add_module."""
+@pytest.mark.parametrize("component", ["training", "forward", "_modules", "training.weight"])
+def test_reserved_module_attribute_name_rejected(  # type: ignore[no-untyped-def]
+    compressed_artifact,
+    component: str,
+) -> None:
+    """VULN-008: names colliding with nn.Module instance attributes are refused."""
     artifact, _ = compressed_artifact
     manifest_path = artifact / "manifest.json"
     data = json.loads(manifest_path.read_text())
     name = _dense_layer(data)
-    data["layers"][f"training.{name}"] = data["layers"].pop(name)
+    new_name = f"{component}.{name}"
+    record = data["layers"].pop(name)
+    old_prefix, new_prefix = f"{name}.", f"{new_name}."
+    record["tensors"] = [
+        new_prefix + tensor[len(old_prefix) :] if tensor.startswith(old_prefix) else tensor
+        for tensor in record["tensors"]
+    ]
+    data["tensor_shapes"] = {
+        (new_prefix + key[len(old_prefix) :] if key.startswith(old_prefix) else key): value
+        for key, value in data["tensor_shapes"].items()
+    }
+    data["layers"][new_name] = record
+    for section in ("padding_metadata", "rank_configuration"):
+        if name in data.get(section, {}):
+            data[section][new_name] = data[section].pop(name)
     manifest_path.write_text(json.dumps(data))
 
-    with pytest.raises(ManifestSchemaError):
+    with pytest.raises(ManifestSchemaError) as excinfo:
         load_compressed_model(artifact, verify=False)
+    assert "collides with nn.Module" in str(excinfo.value), str(excinfo.value)
 
 
 @pytest.mark.unit
