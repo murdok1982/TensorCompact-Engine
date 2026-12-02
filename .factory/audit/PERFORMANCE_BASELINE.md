@@ -34,7 +34,7 @@ quality-preserving benchmark and must not be quoted as one.
 
 | Suite | Time |
 | :--- | ---: |
-| Full suite (247 tests) | ~43 s |
+| Full suite (250 tests) | ~45 s |
 | Serving tests (16) | ~16 s |
 | Quantized generation (1) | ~5 s |
 | Performance memory tests (2) | ~13 s |
