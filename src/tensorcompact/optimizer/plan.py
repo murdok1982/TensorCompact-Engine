@@ -79,6 +79,7 @@ class Provenance(_Model):
     seed: int = 0
     software: dict[str, Any] = Field(default_factory=dict)
     hardware_fingerprint: str = ""
+    objective_profile: dict[str, Any] = Field(default_factory=dict)
 
 
 class Target(_Model):
