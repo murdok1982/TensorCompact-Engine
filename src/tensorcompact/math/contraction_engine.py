@@ -135,7 +135,7 @@ class CompileBackend:
             raise BackendUnavailableError(
                 "compile backend was not initialised; call capability() first"
             )
-        return self._compiled(x, cores, shape, chunk_tokens)
+        return self._compiled(x, cores, shape, chunk_tokens=chunk_tokens)
 
 
 class TritonBackend:
