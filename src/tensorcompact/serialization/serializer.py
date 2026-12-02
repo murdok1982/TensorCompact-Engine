@@ -195,7 +195,9 @@ def save_compressed_model(
             model, model_architecture=model_architecture, config=config, seed=seed
         )
     else:
-        tensors, _layers = collect_tensors(model)
+        tensors, _layers, quantization = collect_tensors(model)
+        if quantization:
+            manifest.quantization = quantization
 
     with AtomicDirectory(out) as staging:
         tensor_path = staging / TENSOR_FILE
