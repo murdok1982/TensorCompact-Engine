@@ -55,8 +55,14 @@ def _swap_modules(base_model: torch.nn.Module, loaded: LoadedModel) -> list[str]
         if parent is None:
             continue
         # ``add_module`` cannot shadow ``training``/``forward``/... the way
-        # ``setattr`` can (VULN-008).
-        parent.add_module(leaf, new_module)
+        # ``setattr`` can (VULN-008); surface a collision as a typed error.
+        try:
+            parent.add_module(leaf, new_module)
+        except (KeyError, AttributeError) as exc:
+            raise UnsupportedArchitectureError(
+                f"cannot replace layer {name!r}: the name collides with a module attribute",
+                context={"layer": name},
+            ) from exc
         replaced.append(name)
     return replaced
 
