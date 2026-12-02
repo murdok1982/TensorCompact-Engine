@@ -316,12 +316,14 @@ def check_tasks(res: Result, spec_acs: set[str]) -> None:
     else:
         res.ok(f"all {len(spec_acs)} acceptance criteria are owned by at least one task")
 
-    # Phase coverage.
+    # Phase coverage: phases 0-7 are mandatory; later phases extend the program.
     phases = sorted({int(m) for m in re.findall(r"TASK-P(\d)-\d{3}", " ".join(task_ids))})
-    if phases != list(range(0, 8)):
-        res.fail(f"expected phases 0-7, found {phases}")
+    missing_phases = sorted(set(range(8)) - set(phases))
+    if missing_phases:
+        res.fail(f"missing mandatory phases: {missing_phases} (found {phases})")
     else:
-        res.ok("all 8 mandatory phases present")
+        extension = sorted(set(phases) - set(range(8)))
+        res.ok(f"all 8 mandatory phases present (extension phases: {extension})")
 
 
 def check_architecture(res: Result, tasks: dict[str, dict[str, str]]) -> None:
