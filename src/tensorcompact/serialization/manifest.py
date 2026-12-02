@@ -14,8 +14,10 @@ import torch
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 LAYER_NAME = re.compile(r"^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$")
-# ``add_module`` refuses these because they collide with ``nn.Module`` attributes.
-RESERVED_LAYER_COMPONENTS = frozenset(dir(torch.nn.Module))
+# ``add_module`` refuses these because they collide with instance attributes that
+# ``nn.Module.__init__`` installs (``training``, ``_modules``, ...). ``dir(class)``
+# misses them; ``dir(instance)`` is the authoritative set.
+RESERVED_LAYER_COMPONENTS = frozenset(dir(torch.nn.Module()))
 
 
 class _Model(BaseModel):
