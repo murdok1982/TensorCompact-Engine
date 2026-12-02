@@ -680,11 +680,12 @@ TensorCompact-Engine/
 # Format, lint, types, tests
 ruff format --check .
 ruff check .
-mypy                       # strict, 131 source files
+mypy                       # strict, 134 checked files
 pytest -q -m "not gpu and not slow"
 
 # Contract integrity (the specification is executable)
 python scripts/validate_contracts.py
+python scripts/build_acceptance_matrix.py --check   # non-zero until AC anchors are fixed
 
 # Security scanners
 python scripts/check_forbidden_apis.py
