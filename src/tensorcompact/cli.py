@@ -348,6 +348,16 @@ def quantize(
         import torch
 
         loaded = load_compressed_model(model)
+
+        def attach(parent: torch.nn.Module, leaf: str, module: torch.nn.Module) -> None:
+            try:
+                parent.add_module(leaf, module)
+            except (KeyError, AttributeError) as exc:
+                raise TensorCompactError(
+                    f"cannot attach layer {leaf!r} to the module tree",
+                    hint="The artifact declares a name that collides with a module attribute.",
+                ) from exc
+
         # Rebuild the module tree so dotted names survive quantization and the
         # new manifest describes exactly the tensors that will be written.
         container = torch.nn.Module()
@@ -358,9 +368,9 @@ def quantize(
                 child = node._modules.get(part)
                 if child is None:
                     child = torch.nn.Module()
-                    node.add_module(part, child)
+                    attach(node, part, child)
                 node = child
-            node.add_module(parts[-1], loaded.materialise(layer_name))
+            attach(node, parts[-1], loaded.materialise(layer_name))
 
         policy = QuantPolicy(dense_default=precision)  # type: ignore[arg-type]
         result = apply_policy(container, policy, backend=backend)
