@@ -552,6 +552,31 @@ measure per layer.
 > the artifact loads, layers are swapped and inference runs. Real quality evaluation requires a real
 > checkpoint and is gated behind `tensorcompact bench`.
 
+### 10.4 Memory accounting (re-verified 2026-12-02)
+
+| Measurement | Value | Bound / tolerance |
+| :--- | ---: | :--- |
+| Peak live tensor bytes, `4096×4096` fp32, `d=3` TT-SVD | 269 549 608 B (**4.02× dense**) | ≤ `8 × dense_bytes` (`AC-038`) |
+| Predicted peak RSS (`estimate_resources`) | 409 495 142 B | — |
+| Measured peak RSS (fresh process) | 407 158 784 B | relative error **0.57%** ≤ 25% (`AC-018`) |
+
+The first measurement of `AC-038` produced **9.02×** dense: the error-accounting path materialised
+three full fp64 copies (128 MiB each at this size), each sweep step copied the whole tensor to fp64
+for its norm, and `crop` copied even when no crop was needed. The fixes accumulate fp64 sums in
+row chunks, release the interleaved buffer after the first bond, and make exact-shape `crop` a view.
+Reports: `benchmarks/reports/phase1_decomposition_memory.json` and
+`benchmarks/reports/memory_prediction.json`. Reproduce with:
+
+```bash
+pytest tests/performance/test_decomposition_memory.py -q -m performance
+pytest tests/performance/test_memory_prediction_accuracy.py -q -m performance
+```
+
+Environment for these two numbers: Python 3.12.16, torch 2.15.0 (CUDA build, no device exposed),
+Linux 7.1.5, CPU-only. Both measurements run in a fresh interpreter through
+`scripts/measure_decompose_memory.py`; a second run in the same process reuses freed arenas and
+under-reports RSS by ~25%.
+
 ---
 
 ## 11. Limitations (read this)
