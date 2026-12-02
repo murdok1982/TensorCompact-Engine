@@ -141,3 +141,53 @@ def test_plan_requires_probes(tmp_path: Path) -> None:
         app, ["plan", "--sensitivity", str(path), "--out", str(tmp_path / "p.yaml")]
     )
     assert result.exit_code == 2
+
+
+@pytest.mark.integration
+def test_compress_delegates_to_the_sdk(tmp_path: Path, synthetic_report, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """AC-178: the CLI is a thin wrapper over the SDK, not a reimplementation."""
+    from types import SimpleNamespace
+
+    import torch
+
+    from tensorcompact.optimizer.budget_allocator import allocate
+    from tensorcompact.optimizer.compression_search import build_option_map
+    from tensorcompact.optimizer.plan import dump_plan
+
+    allocation = allocate(
+        build_option_map(synthetic_report), target_reduction=0.3, max_delta_ppl=0.5
+    )
+    plan_path = tmp_path / "plan.yaml"
+    dump_plan(allocation.plan, plan_path)
+    source = tmp_path / "model"
+    source.mkdir()
+
+    calls: dict[str, object] = {}
+
+    def fake_load(path):  # type: ignore[no-untyped-def]
+        return torch.nn.Linear(2, 2), None, {"model_type": "synthetic"}
+
+    def fake_compress(*args, **kwargs):  # type: ignore[no-untyped-def]
+        calls["args"] = args
+        return SimpleNamespace(to_json=lambda: {"delegated": True})
+
+    monkeypatch.setattr(
+        "tensorcompact.integrations.transformers_adapter.load_local_model", fake_load
+    )
+    monkeypatch.setattr("tensorcompact.surgeon.model_surgeon.compress_model", fake_compress)
+
+    result = runner.invoke(
+        app,
+        [
+            "compress",
+            "--model",
+            str(source),
+            "--plan",
+            str(plan_path),
+            "--out",
+            str(tmp_path / "o"),
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output)["delegated"] is True
+    assert calls
