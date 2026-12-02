@@ -8,7 +8,7 @@ Verified on 2026-12-02 against the current working tree. `Verified` means execut
 | Target | Status | Evidence / condition |
 | :--- | :--- | :--- |
 | Python 3.11 | **Supported** | CI matrix `install-py311`; `requires-python >=3.11,<3.13` |
-| Python 3.12 | **Supported / verified here** | 236 tests on 3.12.16 |
+| Python 3.12 | **Supported / verified here** | 247 tests on 3.12.16 |
 | Python 3.13 | **Unsupported** | excluded in `pyproject.toml`; CI does not run it. Remove the cap only when the full matrix passes |
 | Linux x86_64 | **Supported / verified** | this host |
 | Linux aarch64 | Best-effort | no runner/test evidence |
@@ -19,7 +19,7 @@ Verified on 2026-12-02 against the current working tree. `Verified` means execut
 
 | Component | Status | Notes |
 | :--- | :--- | :--- |
-| CPU execution (eager) | **Verified** | all 236 tests |
+| CPU execution (eager) | **Verified** | all 247 tests |
 | CPU `torch.compile` | Best-effort | smoke-gated backend; no speed claim |
 | CUDA | **Blocked** | no device; `AC-073`, `AC-017` remain `[B]` |
 | Triton | **Blocked** | code path exists, never executed on hardware |
