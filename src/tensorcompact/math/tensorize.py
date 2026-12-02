@@ -142,7 +142,14 @@ def untensorize(tensor: torch.Tensor, shape: TensorShape) -> torch.Tensor:
 
 
 def crop(weight: torch.Tensor, shape: TensorShape) -> torch.Tensor:
-    """Crop a padded matrix back to its logical shape."""
+    """Crop a padded matrix back to its logical shape.
+
+    When the tensor is already exactly the logical shape this is a no-op view:
+    copying a 4096² fp32 matrix twice per decomposition is pure waste and
+    inflated the measured peak allocation (``AC-038``).
+    """
+    if weight.shape[0] == shape.logical_out and weight.shape[1] == shape.logical_in:
+        return weight
     return weight[: shape.logical_out, : shape.logical_in].contiguous()
 
 
