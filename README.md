@@ -1,3 +1,11 @@
+<!-- MRDK-README-NOTICE -->
+> **MuRDoK · Aviso comercial** — Licencia detectada: **Apache-2.0**.  
+> Para licencias comerciales, soporte, despliegue privado o autorización: **gustavolobatoclara@gmail.com** · **+34 744 641 369**.  
+> La licencia Apache-2.0 permite uso comercial con sus condiciones; este aviso ofrece contacto para aportaciones, soporte y servicios.  
+> Este aviso no sustituye la licencia del repositorio ni los derechos de terceros.
+
+---
+
 # TensorCompact-Engine
 
 **Tensor-network (MPO) compression, quality healing and local inference for Large Language Models.**
